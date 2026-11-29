@@ -24,6 +24,8 @@ Booking writes to a database, sends Telegram and email, and (once enabled) feeds
 
 ## Acceptance
 
+Vercel previews, including staging, are protected by Vercel Authentication: open them while signed in to Vercel. For the smoke script, create a "Protection Bypass for Automation" secret in the Vercel project (Settings > Deployment Protection) and pass it as `VERCEL_AUTOMATION_BYPASS_SECRET`; without it the script gets the Vercel login page instead of the site.
+
 Run the smoke script against the preview URL (it refuses the production hostname and without the confirm flag):
 
 ```

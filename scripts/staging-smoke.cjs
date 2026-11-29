@@ -4,6 +4,9 @@
 //
 //   STAGING_URL=https://your-staging-preview.vercel.app node scripts/staging-smoke.cjs --confirm-not-production
 //
+// Vercel previews sit behind Vercel Authentication. If you created a "Protection Bypass for
+// Automation" secret for the project, pass it as VERCEL_AUTOMATION_BYPASS_SECRET and it is sent
+// only as the x-vercel-protection-bypass header. Never commit it or paste it into chat.
 // It never runs without the confirm flag and refuses the production hostname. It creates real
 // rows in whatever database the target deployment uses, so point it ONLY at staging.
 // It does not read .env files and sends no secrets.
@@ -21,10 +24,12 @@ if (PRODUCTION_HOSTS.includes(base.hostname)) {
   process.exit(2);
 }
 
+const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+const authHeaders = bypass ? { 'x-vercel-protection-bypass': bypass } : {};
 const results = [];
 function check(name, ok, detail = '') { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); }
 async function post(body) {
-  const response = await fetch(new URL('/api/book-now', base), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const response = await fetch(new URL('/api/book-now', base), { method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders }, body: JSON.stringify(body) });
   let json = null; try { json = await response.json(); } catch { /* not JSON */ }
   return { status: response.status, json };
 }
@@ -32,7 +37,7 @@ async function post(body) {
 (async () => {
   console.log(`Target: ${base.origin}\n`);
   for (const path of ['/', '/services/cooling', '/blog', '/robots.txt', '/sitemap.xml']) {
-    const response = await fetch(new URL(path, base), { redirect: 'manual' });
+    const response = await fetch(new URL(path, base), { redirect: 'manual', headers: authHeaders });
     check(`GET ${path} is 200`, response.status === 200, String(response.status));
   }
 
