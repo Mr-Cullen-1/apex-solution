@@ -1,5 +1,7 @@
 # SEO and conversion measurement
 
+> Note (2026-11-29): `apex-audit/` and the dated `docs/qa/` evidence were archived; see [archive/README.md](archive/README.md).
+
 Updated 2026-11-19. GTM is installed in the local application; container-managed tags and measurement acceptance remain separate from this code change. No deployment or traffic report is claimed.
 
 ## Baseline availability
