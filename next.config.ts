@@ -27,6 +27,9 @@ const nextConfig: NextConfig = {
         // The site uses none of these browser capabilities; deny them so an
         // injected or third-party script cannot request them.
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+        // Staging and other Vercel previews must never be indexed, even if a custom
+        // domain is attached to them. Production is unaffected.
+        ...(process.env.VERCEL_ENV === "preview" ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
       ],
     }];
   },
