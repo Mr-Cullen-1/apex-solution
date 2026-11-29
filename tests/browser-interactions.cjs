@@ -182,8 +182,11 @@ async function run(browser, viewportName, viewport) {
     assert.ok(await dialog.getByRole('button', { name: 'Send Request' }).evaluate(el => el === document.activeElement));
     await page.keyboard.press('Tab');
     assert.ok(await dialog.getByRole('button', { name: 'Close', exact: true }).evaluate(el => el === document.activeElement));
-    const controls = await dialog.locator('input:not([type="checkbox"]),select,textarea').evaluateAll(els => els.map(el => ({ id: el.id, size: parseFloat(getComputedStyle(el).fontSize), height: el.getBoundingClientRect().height })));
+    const controls = await dialog.locator('input:not([type="checkbox"]):not([inert] *),select,textarea').evaluateAll(els => els.map(el => ({ id: el.id, size: parseFloat(getComputedStyle(el).fontSize), height: el.getBoundingClientRect().height })));
     assert.ok(controls.every(c => c.size >= 16 && c.height >= 48));
+    // The spam-guard honeypot must be invisible to assistive tech and the keyboard.
+    const honeypot = await dialog.locator('[aria-hidden="true"][inert] input[name="website"]').evaluateAll(els => els.map(el => ({ tabIndex: el.tabIndex, ariaHiddenParent: Boolean(el.closest('[aria-hidden="true"]')), inertParent: Boolean(el.closest('[inert]')) })));
+    assert.equal(honeypot.length, 1); assert.deepEqual(honeypot[0], { tabIndex: -1, ariaHiddenParent: true, inertParent: true });
     await dialog.locator('.overflow-y-auto').evaluate(el => el.scrollTo({ top: 0, behavior: 'instant' }));
     await screenshot('booking-empty');
     const count = payloads.length;

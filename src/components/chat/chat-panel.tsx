@@ -176,7 +176,7 @@ export function ChatPanel() {
             onKeyDown={handleComposerKeyDown}
             disabled={isSending}
             aria-label="Message"
-            className="min-h-11 max-h-32 min-w-0 flex-1 resize-none rounded-control border border-steel bg-surface px-3.5 py-2 text-base text-navy transition-colors placeholder:text-slate/65 focus:border-brand-primary disabled:opacity-60 sm:text-sm"
+            className="min-h-11 max-h-32 min-w-0 flex-1 resize-none rounded-control border border-steel bg-surface px-3.5 py-2 text-base text-navy transition-colors placeholder:text-slate/90 focus:border-brand-primary disabled:opacity-60 sm:text-sm"
           />
           <button
             type="button"

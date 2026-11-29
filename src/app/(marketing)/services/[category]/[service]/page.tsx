@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { ServiceDetailPage } from "@/components/services/service-detail-page";
 import { getService, getServiceCategory, primaryServices } from "@/content/services";
 import { sharedOpenGraph } from "@/content/social-meta";
+import { guidesForService, listPublishedResources } from "@/content/resources/store";
 
 export const dynamicParams = false;
+export const revalidate = 300;
 type ServicePageProps = { params: Promise<{ category: string; service: string }> };
 
 export function generateStaticParams() {
@@ -23,5 +25,6 @@ export default async function ServicePage({ params }: ServicePageProps) {
   const category = getServiceCategory(categorySlug);
   const service = getService(categorySlug, serviceSlug);
   if (!category || !service) notFound();
-  return <ServiceDetailPage category={category} service={service} />;
+  const guides = guidesForService([service.href], await listPublishedResources());
+  return <ServiceDetailPage category={category} service={service} guides={guides} />;
 }

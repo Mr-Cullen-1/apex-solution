@@ -6,6 +6,7 @@ import { BookNowProvider } from "@/features/booking/book-now-context";
 import { ChatProvider } from "@/features/chat/chat-context";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { ChatPanel } from "@/components/chat/chat-panel";
+import { AttributionCapture } from "@/features/booking/attribution-capture";
 import { PublicInteractions } from "@/features/analytics/public-interactions";
 
 // Public marketing shell (SiteHeader, Footer, sticky mobile action bar, the
@@ -20,6 +21,7 @@ import { PublicInteractions } from "@/features/analytics/public-interactions";
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <BookNowProvider>
+      <AttributionCapture />
       <PublicInteractions />
       <ChatProvider>
         <div className="marketing-shell">

@@ -5,8 +5,10 @@ import { getServiceById } from "@/content/services";
 import type { Service, ServiceCategory } from "@/types/content";
 import { CompactOffer, FinalServiceCta, RelatedServices, RelevantBrands, ServiceFaqs, ServiceHero, ServiceProcess, ServiceRegion } from "./service-sections";
 import { ServiceStructuredData } from "./service-structured-data";
+import { RelatedGuides } from "@/components/resources/related-guides";
+import type { PublishedResource } from "@/types/resource";
 
-export function ServiceDetailPage({ category, service }: { category: ServiceCategory; service: Service }) {
+export function ServiceDetailPage({ category, service, guides = [] }: { category: ServiceCategory; service: Service; guides?: readonly PublishedResource[] }) {
   const related = service.relatedServiceIds.map(getServiceById).filter((item): item is Service | ServiceCategory => Boolean(item));
   return (
     <main id="main-content" className="flex-1 bg-page-bg">
@@ -32,6 +34,7 @@ export function ServiceDetailPage({ category, service }: { category: ServiceCate
       <RelevantBrands groupIds={service.brandGroupIds} />
       <ServiceRegion />
       <ServiceFaqs items={service.faqs} serviceName={service.name} />
+      <RelatedGuides articles={guides} />
       <FinalServiceCta title={`Book ${service.name.toLowerCase()} service.`} serviceId={service.id} />
     </main>
   );

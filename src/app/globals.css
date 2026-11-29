@@ -407,3 +407,68 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Blog & resources: editorial article typography and interaction.
+ * Tokens only (no new colors). Rules are intentionally unlayered so they win over
+ * the matching Tailwind utilities on the same elements.
+ */
+.resource-prose { font-size: 1.0625rem; line-height: 1.85; color: var(--ink-muted); }
+.resource-prose > * + * { margin-top: 1.5rem; }
+.resource-prose > :first-child { margin-top: 0; }
+.resource-prose > :is(h2, h3) { color: var(--ink); font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
+.resource-prose > h2 { margin-top: 3.5rem; font-size: clamp(1.65rem, 3vw, 2.125rem); line-height: 1.18; }
+.resource-prose > h2::before { content: ""; display: block; width: 2.5rem; height: 3px; margin-bottom: 1.25rem; border-radius: 2px; background: var(--brand-primary); }
+.resource-prose > h3 { margin-top: 2.5rem; font-size: 1.3125rem; line-height: 1.3; }
+.resource-prose > p:first-child { font-size: 1.25rem; line-height: 1.75; color: var(--ink); }
+.resource-prose strong { color: var(--ink); font-weight: 650; }
+.resource-prose > :is(ul, ol) { padding-left: 1.5rem; }
+.resource-prose > ul { list-style: disc; }
+.resource-prose > ol { list-style: decimal; }
+.resource-prose li::marker { color: var(--brand-primary); font-weight: 700; }
+.resource-prose li + li { margin-top: .65rem; }
+.resource-prose li > ul { list-style: circle; padding-left: 1.5rem; margin-top: .65rem; }
+.resource-prose li > ol { list-style: decimal; padding-left: 1.5rem; margin-top: .65rem; }
+.resource-prose figure { margin-block: 2.5rem; }
+.resource-prose figcaption { margin-top: .75rem; font-size: .875rem; line-height: 1.6; }
+
+.resource-quote { margin-inline: 0; padding-left: 1.5rem; border-left: 3px solid var(--brand-primary); font-size: 1.3125rem; line-height: 1.6; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+
+.resource-callout { padding: 1.5rem; border: 1px solid var(--steel); border-radius: var(--radius-card); background: var(--surface); }
+.resource-callout > p + p { margin-top: .5rem; }
+.resource-callout-label { display: flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-primary); }
+.resource-callout-title { margin-top: .75rem; font-size: 1.125rem; line-height: 1.4; font-weight: 650; color: var(--ink); }
+.resource-callout[data-tone="info"] { border-left: 4px solid var(--brand-primary); }
+.resource-callout[data-tone="tip"] { border-color: transparent; background: var(--brand-soft); }
+.resource-callout[data-tone="warning"] { border-color: transparent; background: var(--brand-dark); color: color-mix(in srgb, white 82%, var(--brand-dark)); }
+.resource-callout[data-tone="warning"] :is(.resource-callout-label, .resource-callout-title, strong) { color: #fff; }
+.resource-callout[data-tone="warning"] a { color: #fff; text-decoration-color: rgb(255 255 255 / .55); }
+
+/* Client article tables retain source columns and remain scrollable on narrow screens. */
+.resource-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--steel); border-radius: var(--radius-card); background: var(--surface); }
+.resource-table-wrap table { width: 100%; border-collapse: collapse; font-size: .9375rem; line-height: 1.65; }
+.resource-table-wrap th, .resource-table-wrap td { padding: .875rem 1.125rem; border-bottom: 1px solid var(--steel); text-align: left; vertical-align: top; min-width: 10rem; white-space: pre-line; }
+.resource-table-wrap th { background: var(--surface-soft); color: var(--ink); font-weight: 650; }
+.resource-table-wrap tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--page-bg) 55%, white); }
+.resource-table-wrap tbody tr:last-child td { border-bottom: 0; }
+
+/* "In this guide": the section being read is marked with aria-current. */
+.toc-link { color: var(--ink-muted); }
+.toc-link:hover { color: var(--ink); }
+.toc-link[aria-current="location"] { color: var(--brand-primary); font-weight: 650; }
+@media (min-width: 1024px) { .toc-link[aria-current="location"] { border-left-color: var(--brand-primary); } }
+
+/* Reading progress: pure CSS scroll timeline, so it costs no JavaScript. Browsers
+   without scroll-driven animations simply never show it. */
+.reading-progress { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 3px; background: var(--brand-primary); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+@keyframes reading-progress { to { transform: scaleX(1); } }
+@supports (animation-timeline: scroll()) {
+  .reading-progress { animation: reading-progress linear both; animation-timeline: scroll(root block); }
+}
+@media (prefers-reduced-motion: reduce) { .reading-progress { display: none; } }
+
+.blog-search-input::-webkit-search-cancel-button { appearance: none; display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .resource-image-zoom { transition: transform 600ms cubic-bezier(.2, .7, .2, 1); }
+  .group:hover .resource-image-zoom { transform: scale(1.035); }
+}

@@ -114,7 +114,7 @@ export function ServiceSelect({
         onKeyDown={handleTriggerKeyDown}
         className={`${triggerClassName} flex items-center justify-between text-left`}
       >
-        <span className={`truncate ${selected.value ? "text-navy" : "text-slate/65"}`}>{selected.label}</span>
+        <span className={`truncate ${selected.value ? "text-navy" : "text-slate/90"}`}>{selected.label}</span>
         <ChevronDownIcon className={`size-4 shrink-0 text-slate transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -139,7 +139,7 @@ export function ServiceSelect({
                 index === highlightedIndex ? "bg-brand-soft text-navy" : "text-navy"
               }`}
             >
-              <span className={option.value ? "" : "text-slate/65"}>{option.label}</span>
+              <span className={option.value ? "" : "text-slate/90"}>{option.label}</span>
               {option.value === value && <CheckIcon className="size-4 shrink-0 text-copper" />}
             </li>
           ))}

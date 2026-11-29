@@ -23,6 +23,7 @@ export function Footer() {
             ))}
             <nav aria-label="HVAC & Heating" className="min-w-0 space-y-7 lg:col-span-3">
               {footerSystemGroups.map((group) => <FooterGroup key={group.id} {...group} />)}
+              <FooterGroup id="resources" label="Resources" links={[{ label: "Blog & guides", href: "/blog" }]} />
             </nav>
           </div>
 

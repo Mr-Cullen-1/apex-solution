@@ -1,3 +1,5 @@
+import type { Attribution } from "./attribution";
+
 export type BookNowDraft = {
   fullName: string;
   phone: string;
@@ -23,6 +25,16 @@ export type BookNowPayload = BookNowDraft & {
    * otherwise-valid lead), same philosophy as a stale service/category id
    * in resolveServiceRequestContext. */
   campaignToken: string;
+  /** Ad click IDs / UTM parameters captured from the landing URL. Always passed
+   * through normalizeAttribution (src/features/booking/attribution.ts) on the
+   * server: known keys only, bounded and charset-checked. Empty object when
+   * nothing was captured. Never forwarded to analytics. */
+  attribution: Attribution;
+  /** Random UUID generated once per open booking form. A replay of the same key
+   * (retry after a lost response) returns the original request instead of
+   * creating a second one. Empty when absent or malformed (admin-created
+   * requests); never trusted beyond its UUID shape. */
+  idempotencyKey: string;
 };
 
 export type BookNowErrors = Partial<Record<keyof BookNowDraft | "form", string>>;
@@ -101,6 +113,10 @@ export type ServiceRequestRow = {
   offer_code: string | null;
   offer_label: string | null;
   discount_percent: number | null;
+  /** jsonb, whitelisted keys only (see attribution.ts and the
+   * 20261128100000_service_request_attribution.sql migration). Null when the
+   * visit carried no click ID or UTM parameter. Re-normalize before use. */
+  attribution: Attribution | null;
   created_at: string;
   updated_at: string;
 };

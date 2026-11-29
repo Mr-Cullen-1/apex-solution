@@ -388,7 +388,7 @@ export function ReviewForm({ invitationToken, initialFullName, initialServiceSlu
               rows={3}
               maxLength={REVIEW_TEXT_MAX_LENGTH}
               placeholder="Tell us what stood out about your experience…"
-              className={`min-h-[6.5rem] w-full rounded-card border border-steel bg-surface px-3.5 py-2.5 text-sm leading-6 text-navy transition-colors placeholder:text-slate/65 hover:border-slate/40 sm:text-base md:min-h-[10rem] ${focusRing}`}
+              className={`min-h-[6.5rem] w-full rounded-card border border-steel bg-surface px-3.5 py-2.5 text-sm leading-6 text-navy transition-colors placeholder:text-slate/90 hover:border-slate/40 sm:text-base md:min-h-[10rem] ${focusRing}`}
               value={draft.reviewText}
               onChange={(event) => update("reviewText", event.target.value)}
             />
@@ -518,7 +518,7 @@ export function ReviewForm({ invitationToken, initialFullName, initialServiceSlu
   );
 }
 
-const fieldClass = `min-h-11 w-full rounded-control border border-steel bg-surface px-3.5 py-2 text-sm text-navy transition-colors placeholder:text-slate/65 hover:border-slate/40 sm:text-base ${focusRing}`;
+const fieldClass = `min-h-11 w-full rounded-control border border-steel bg-surface px-3.5 py-2 text-sm text-navy transition-colors placeholder:text-slate/90 hover:border-slate/40 sm:text-base ${focusRing}`;
 
 function Field({
   label,
