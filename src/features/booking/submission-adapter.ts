@@ -1,6 +1,7 @@
 import "server-only";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { isResendConfigured, sendConfirmationEmail } from "./email";
+import { formatAttributionSummary } from "./attribution";
 import { resolveSourceLabel } from "./model";
 import { createServiceRequest, markEmailFailed, markEmailSent, markTelegramFailed, markTelegramSent } from "./repository";
 import { formatLeadMessage, isTelegramConfigured, sendTelegramMessage } from "./telegram";
@@ -21,6 +22,7 @@ async function deliverTelegram(row: ServiceRequestRow): Promise<void> {
     requestId: row.id,
     requestCode: row.request_code,
     sourceLabel: resolveSourceLabel(row.source),
+    attributionLine: formatAttributionSummary(row.attribution),
     fullName: row.full_name,
     phone: row.phone,
     email: row.email,
@@ -97,7 +99,16 @@ export async function submitBookNowRequest(payload: BookNowPayload, options: { s
   if (!created.ok) return { ok: false, status: "error", message: SUBMISSION_FAILED_MESSAGE };
 
   const { row } = created;
-  const deliveries = await Promise.allSettled([deliverTelegram(row), deliverConfirmationEmail(row)]);
+  // A replayed idempotency key returns the original request. Never notify a
+  // channel that already has a recorded outcome, but do finish any channel still
+  // "pending": the first attempt may have stored the lead and then died before
+  // delivering, and the replay is the only chance to notify the team.
+  const sendTelegram = !created.duplicate || row.telegram_status === "pending";
+  const sendEmail = !created.duplicate || row.email_status === "pending";
+  const deliveries = await Promise.allSettled([
+    sendTelegram ? deliverTelegram(row) : Promise.resolve(),
+    sendEmail ? deliverConfirmationEmail(row) : Promise.resolve(),
+  ]);
   deliveries.forEach((delivery, index) => {
     if (delivery.status === "rejected") {
       // No raw exception: providers/DB transports can echo customer data.
@@ -127,10 +138,21 @@ export async function submitAdminServiceRequest(
 ): Promise<{ ok: true; row: ServiceRequestRow } | { ok: false; message: string }> {
   if (!isSupabaseConfigured()) return { ok: false, message: NOT_CONFIGURED_MESSAGE };
 
-  const created = await createServiceRequest(payload, options);
+  let created: Awaited<ReturnType<typeof createServiceRequest>>;
+  try {
+    created = await createServiceRequest(payload, options);
+  } catch {
+    console.error("[admin_request_persistence_outcome_unknown]");
+    return { ok: false, message: SUBMISSION_FAILED_MESSAGE };
+  }
   if (!created.ok) return { ok: false, message: SUBMISSION_FAILED_MESSAGE };
 
+  // allSettled, same as the public path: the lead is already stored, so a
+  // notification or status-write exception must not surface as a failure.
   const { row } = created;
-  await Promise.all([deliverTelegram(row), deliverConfirmationEmail(row)]);
+  const deliveries = await Promise.allSettled([deliverTelegram(row), deliverConfirmationEmail(row)]);
+  deliveries.forEach((delivery, index) => {
+    if (delivery.status === "rejected") console.error("[admin_request_notification_outcome_unknown]", row.id, index === 0 ? "telegram" : "email");
+  });
   return { ok: true, row };
 }

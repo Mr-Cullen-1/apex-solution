@@ -1,6 +1,7 @@
 import "server-only";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { normalizeEmail, normalizeUsPhone } from "@/features/customers/phone";
+import { hasAttribution, normalizeAttribution } from "./attribution";
 import { resolveOfferContext, resolveServiceRequestContext } from "./model";
 import type { BookNowPayload, ServiceRequestRow } from "./types";
 
@@ -23,7 +24,7 @@ import type { BookNowPayload, ServiceRequestRow } from "./types";
 export async function createServiceRequest(
   payload: BookNowPayload,
   options: { source?: string } = {},
-): Promise<{ ok: true; row: ServiceRequestRow } | { ok: false; error: string }> {
+): Promise<{ ok: true; row: ServiceRequestRow; duplicate: boolean } | { ok: false; error: string }> {
   const supabase = getSupabaseServerClient();
   const context = resolveServiceRequestContext({ categoryId: payload.categoryId, serviceId: payload.serviceId });
   const offer = resolveOfferContext(payload.offer);
@@ -65,13 +66,20 @@ export async function createServiceRequest(
     p_discount_percent: offer.discountPercent,
     p_source: resolvedSource,
     p_campaign_link_id: campaignLinkId,
+    // Re-normalized here as well so no caller can bypass the whitelist. Always
+    // sent (null when empty) so a missing migration fails every booking loudly
+    // instead of silently dropping only the paid-click leads.
+    p_attribution: hasAttribution(payload.attribution) ? normalizeAttribution(payload.attribution) : null,
+    p_idempotency_key: payload.idempotencyKey || null,
   }).abortSignal(AbortSignal.timeout(5_000));
 
-  if (error || !data) {
+  // jsonb { duplicate, row } (see 20261128110000_booking_idempotency.sql).
+  const result = data as { duplicate?: unknown; row?: ServiceRequestRow } | null;
+  if (error || !result?.row) {
     console.error("[book_now_insert_failed]", "database_error");
     return { ok: false, error: "database_error" };
   }
-  return { ok: true, row: data as ServiceRequestRow };
+  return { ok: true, row: result.row, duplicate: result.duplicate === true };
 }
 
 /** Best-effort status updates — logged, never thrown. A failure to record

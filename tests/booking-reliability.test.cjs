@@ -16,7 +16,8 @@ function adapter({ insertFails = false, insertThrows = false, telegramThrows = f
     './telegram': { isTelegramConfigured: () => true, formatLeadMessage: () => 'synthetic', sendTelegramMessage: async () => { calls.push('telegram'); if (telegramThrows) throw new Error('PRIVATE_PROVIDER_DETAIL'); return { status: 'sent', messageId: 1 }; } },
     './email': { isResendConfigured: () => true, sendConfirmationEmail: async () => { calls.push('email'); return { status: 'sent', messageId: 'email-test' }; } },
   });
-  return { submit: load('src/features/booking/submission-adapter.ts').submitBookNowRequest, calls };
+  const adapterModule = load('src/features/booking/submission-adapter.ts');
+  return { submit: adapterModule.submitBookNowRequest, submitAdmin: adapterModule.submitAdminServiceRequest, calls };
 }
 test('persisted booking remains received when notification or status update unexpectedly rejects', async () => {
   const logs = []; const saved = console.error; console.error = (...args) => logs.push(args);
@@ -33,4 +34,17 @@ test('persistence error sends no notifications; ambiguous exception advises call
     const a = adapter(options); const result = await a.submit({}); assert.equal(result.ok, false); assert.deepEqual(a.calls, ['persist']);
     if (options.insertThrows) assert.match(result.message, /confirm|before trying/i);
   }
+});
+test('admin request creation also stays successful when a notification or status write rejects, and survives an ambiguous insert', async () => {
+  const logs = []; const saved = console.error; console.error = (...args) => logs.push(args);
+  try {
+    const submitAdmin = options => adapter(options).submitAdmin;
+    for (const options of [{ telegramThrows: true }, { statusThrows: true }]) {
+      const a = adapter(options); const result = await a.submitAdmin({});
+      assert.equal(result.ok, true); assert.equal(result.row.id, 'test-request'); assert.ok(a.calls.includes('email-status'));
+    }
+    const failed = await submitAdmin({ insertThrows: true })({}); assert.equal(failed.ok, false); assert.match(failed.message, /confirm|before trying/i);
+    assert.equal((await submitAdmin({ insertFails: true })({})).ok, false);
+    assert.ok(logs.length > 0); assert.ok(!JSON.stringify(logs).includes('PRIVATE'));
+  } finally { console.error = saved; }
 });

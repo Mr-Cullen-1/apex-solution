@@ -21,7 +21,7 @@ const fieldClass =
 // string, differing only in `min-h-*`, so padding/font-size/line-height/
 // placeholder color can never drift between them.
 const textareaClass =
-  "w-full resize-none rounded-card border border-steel bg-surface px-3.5 pt-2.5 pb-2 text-sm leading-6 text-navy outline-none transition-colors placeholder:text-slate/65 focus-visible:border-brand-primary";
+  "w-full resize-none rounded-card border border-steel bg-surface px-3.5 pt-2.5 pb-2 text-sm leading-6 text-navy outline-none transition-colors placeholder:text-slate/90 focus-visible:border-brand-primary";
 
 function createDraft(): CreateAdminRequestInput {
   return { fullName: "", phone: "", email: "", zipCode: "", message: "", categoryId: "", serviceId: "", internalNotes: "" };

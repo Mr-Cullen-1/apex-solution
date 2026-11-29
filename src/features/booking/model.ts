@@ -1,5 +1,6 @@
 import { firstTimeOffer } from "@/content/offers";
 import { getServiceById, primaryServices } from "@/content/services";
+import { normalizeAttribution } from "./attribution";
 import type { BookNowDraft, BookNowErrors, BookNowPayload } from "./types";
 
 /** Server-authoritative offer context — the only place a claimed 10%
@@ -102,6 +103,13 @@ function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One key per open booking form; see BookNowPayload.idempotencyKey. */
+export function createIdempotencyKey(): string {
+  try { return crypto.randomUUID(); } catch { return ""; }
+}
+
 export function normalizeBookNowPayload(value: unknown): BookNowPayload {
   const input = value && typeof value === "object" ? value as Partial<Record<keyof BookNowPayload, unknown>> : {};
   const sourcePath = text(input.sourcePath).slice(0, 200);
@@ -121,6 +129,8 @@ export function normalizeBookNowPayload(value: unknown): BookNowPayload {
     // redirect or lookup, only a stored/notified string.
     sourcePath: sourcePath.startsWith("/") ? sourcePath : "",
     campaignToken: text(input.campaignToken).slice(0, 64),
+    attribution: normalizeAttribution(input.attribution),
+    idempotencyKey: uuidPattern.test(text(input.idempotencyKey)) ? text(input.idempotencyKey).toLowerCase() : "",
   };
 }
 

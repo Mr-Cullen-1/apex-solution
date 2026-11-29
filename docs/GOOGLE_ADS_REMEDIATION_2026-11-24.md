@@ -123,3 +123,32 @@ W03 review-selector contrast, W04 intermittent image observation, W05 private/ad
 | `fa3c298` | Browser/concurrency verification, evidence and remediation report |
 
 Draft PR: [#1 — remediation for independent review](https://github.com/Mr-Cullen-1/apex-solution/pull/1). The GitHub connector could not create it (integration permission 403); the existing repository Git authentication successfully created the draft. No credential was printed or stored. No merge is part of this task.
+
+## Addendum, November 28, 2026 — attribution, spam guard and blog analytics
+
+Branch `feat/ads-attribution-and-spam-guard`, cut from `fix/google-ads-readiness-2026-11-24`. Uncommitted at the time of writing. **The NO-GO decision above is unchanged**: nothing here was deployed, no hosted migration was applied, no Google Ads, GTM, email or Telegram action was taken, and `.env.local` was not touched.
+
+| Finding | Status | Change and local evidence | Remaining action |
+|---|---|---|---|
+| A06: paid-click/campaign attribution | PARTIALLY FIXED (repository), NOT VERIFIED end to end | `gclid`/`gbraid`/`wbraid`/`utm_*` captured per session, whitelisted server-side, stored in `service_requests.attribution` by `book_now_create_request` (new additive migration), shown on the admin request page and as one Telegram line. Unit tests plus the full migration chain in PGlite show a booking with `gclid=TEST&utm_campaign=x` lands in the row. Click IDs are not in the dataLayer or `page_location`. | Apply the migration in an isolated environment first, then run the staging smoke test. Owner decisions on consent, retention and privacy wording. Offline-conversion upload is not built. GA4 itself still cannot see click IDs. |
+| B04: booking abuse admission | PARTIALLY FIXED (extended) | Honeypot plus minimum-time check ahead of validation, quota and persistence; a bot gets a success-looking 201 and consumes no quota. Route tests prove no persistence and no limiter call. | Both signals are client-supplied and forgeable; see the stale-page caveat in BOOKING_PROTECTION.md. Measure real abuse before tuning `MIN_SUBMIT_MS`. |
+| A02/A03: blog analytics coverage | PARTIALLY FIXED | `/blog`, `/blog/category/*` and `/blog/<slug>` are analytics-eligible by narrow pattern; legal, `/book`, admin, query-bearing and look-alike paths stay excluded. Unit tests cover both lists and a `form_submit` from a blog path. | GTM Preview/DebugView evidence for blog pages is still required. |
+| N03: notification failure handling | PARTIALLY FIXED (extended) | `submitAdminServiceRequest` now uses `Promise.allSettled` and treats a thrown insert as an unknown outcome, like the public path. Reliability test added. | Same durable-outbox gap as before. |
+| Contact page coverage text | FIXED locally | "five Northeast states" replaced with New York, New Jersey and Connecticut, matching `docs/SERVICE_COVERAGE.md`. | None. |
+
+Operational requirements introduced: apply `20261128100000_service_request_attribution.sql` before deploying this code; set Google Ads auto-tagging on and never use `/l/<token>` as a Google Ads final URL (it strips the query).
+
+### Addendum 2, November 29, 2026 — pre-staging hardening (uncommitted, same branch)
+
+Everything that does not need a staging environment was done and measured locally. **NO-GO is unchanged**; nothing was deployed or applied to any hosted service.
+
+| Finding | Status | Change and evidence |
+|---|---|---|
+| W03: review-selector and placeholder contrast | FIXED locally | `text-slate/65` (3.14:1, reproduced) replaced by `text-slate/90` (5.66:1 on white) in the review selector and form, the booking modal, chat panel and admin create form. Real-browser interaction suite 45/45. Not re-measured with an external contrast tool on every state. |
+| B06: duplicate bookings after a lost response | PARTIALLY FIXED, NOT VERIFIED hosted | Per-form idempotency key enforced by a unique index; see BOOKING_PROTECTION.md. PGlite tests and a real-browser lost-response retry (same key reused) pass. |
+| S02: temporary redirects | FIXED in code | Retired `/services/plumbing*` and `/services/air-quality` are now 308. Protocol and www redirects belong to the hosting platform and were not changed or verified. |
+| SEC02: broad image host | FIXED in code | The image optimizer host is now the project's own host derived from `SUPABASE_URL` at build time, falling back to the old wildcard only if the variable is missing or invalid. Needs the variable present in each build environment. |
+| SEC07: Permissions-Policy | PARTIALLY FIXED | Camera, microphone, geolocation, payment, USB and interest-cohort denied (the site uses none). CSP is still not imposed: it needs the staging resource inventory first. |
+| OP-02 social metadata and general on-page checks | Verified already fixed | A fresh local crawl of 49 pages: all 200, one H1, self canonicals, route-specific og/twitter tags, no image without ALT, no broken internal link, valid JSON-LD. `/about` OG description made specific; `/blog` description shortened under 160 characters. |
+
+Open and deliberately not changed: eight blog titles are 66–73 characters (client-approved article text; likely truncated in results, proposed rewrites need approval); `/book` is a 307 alias used by one article link; P02/P03 mobile performance was not re-measured (no Lighthouse available here); W04 intermittent image error, S03 indexing, S04 local-business facts, ADS03 capacity and everything in `LEGAL_APPROVAL_REQUIRED.md` still need owner inputs or accounts. Staging preparation: [STAGING_SETUP.md](STAGING_SETUP.md), `.env.staging.example`, and `scripts/staging-smoke.cjs` (written and linted but **never executed**).

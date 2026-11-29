@@ -26,6 +26,19 @@ const publicPaths = new Set([
   ...primaryServices.flatMap(category => [category.href, ...category.children.map(service => service.href)]),
 ]);
 
+// Blog (public editorial) routes: /blog, /blog/category/<id>, /blog/<slug>.
+// Pattern-based so new articles need no analytics change, but deliberately
+// narrow: lowercase-kebab segments only, so no query, hash, token-like or
+// nested path can match. "category" alone is a reserved segment (not a page).
+// Only the pathname is ever tested; the query string is never read here.
+const blogSlug = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const blogPathPattern = new RegExp(`^/blog(?:/category/${blogSlug}|/${blogSlug})?$`);
+
+function isPublicPath(pathname: string) {
+  if (publicPaths.has(pathname)) return true;
+  return pathname.length <= 120 && blogPathPattern.test(pathname) && pathname !== "/blog/category";
+}
+
 export function serviceForPath(path: string) {
   for (const category of primaryServices) {
     if (category.href === path) return { category_id: category.id };
@@ -44,12 +57,12 @@ export function placementForElement(element: Element): Placement {
 export function isPublicAnalyticsLocation() {
   return typeof window !== "undefined"
     && !window.location.hostname.toLowerCase().startsWith("admin.")
-    && publicPaths.has(window.location.pathname);
+    && isPublicPath(window.location.pathname);
 }
 
 /** Never use document URL/title/referrer: all can contain customer/private data. */
 export function analyticsContext(location: Pick<Location, "hostname" | "origin" | "pathname">) {
-  if (location.hostname.toLowerCase().startsWith("admin.") || !publicPaths.has(location.pathname)) return null;
+  if (location.hostname.toLowerCase().startsWith("admin.") || !isPublicPath(location.pathname)) return null;
   return {
     analytics_allowed: true,
     page_location: location.origin + location.pathname,

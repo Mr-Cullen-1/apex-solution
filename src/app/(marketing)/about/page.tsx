@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "About",
   description: `Learn how ${company.name} connects homeowners with experienced independent local service professionals through clear communication and thoughtful next steps.`,
   alternates: { canonical: "/about" },
-  openGraph: { ...sharedOpenGraph, title: `About ${company.name}`, description: company.tagline, url: "/about" },
+  openGraph: { ...sharedOpenGraph, title: `About ${company.name}`, description: "Learn how Apex Home Services connects homeowners with experienced independent local service professionals.", url: "/about" },
   robots: { index: true, follow: true },
 };
 

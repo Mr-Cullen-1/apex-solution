@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { hasAttribution, normalizeAttribution } from "@/features/booking/attribution";
 import { ADMIN_REQUESTS_PAGE_SIZE } from "./types";
 import type { AdminRequest, AdminRequestMutationResult, GetAdminRequestResult, ListAdminRequestsParams, ListAdminRequestsResult, RequestStatus } from "./types";
 
@@ -7,7 +8,7 @@ const LIST_FAILED_MESSAGE = "Couldn't load requests. Try again.";
 const MUTATION_FAILED_MESSAGE = "The request couldn't be updated right now. Please try again.";
 
 const ADMIN_REQUEST_COLUMNS =
-  "id, request_code, source, customer_id, full_name, phone, email, zip_code, service_id, service_label, category_id, category_label, issue, message, sms_consent, source_path, request_status, offer_label, discount_percent, telegram_status, telegram_message_id, telegram_sent_at, email_status, email_message_id, email_sent_at, created_at, updated_at";
+  "id, request_code, source, customer_id, full_name, phone, email, zip_code, service_id, service_label, category_id, category_label, issue, message, sms_consent, source_path, attribution, request_status, offer_label, discount_percent, telegram_status, telegram_message_id, telegram_sent_at, email_status, email_message_id, email_sent_at, created_at, updated_at";
 
 type AdminRequestRow = {
   id: string;
@@ -26,6 +27,7 @@ type AdminRequestRow = {
   message: string;
   sms_consent: boolean;
   source_path: string | null;
+  attribution: unknown;
   request_status: RequestStatus;
   offer_label: string | null;
   discount_percent: number | null;
@@ -55,6 +57,7 @@ function toAdminRequest(row: AdminRequestRow): AdminRequest {
     message: row.message,
     smsConsent: row.sms_consent,
     sourcePath: row.source_path,
+    attribution: hasAttribution(normalizeAttribution(row.attribution)) ? normalizeAttribution(row.attribution) : null,
     requestStatus: row.request_status,
     offerLabel: row.offer_label,
     discountPercent: row.discount_percent,

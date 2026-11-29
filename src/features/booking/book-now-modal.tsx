@@ -4,15 +4,17 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CloseIcon } from "@/components/ui/icons";
 import { primaryServices } from "@/content/services";
 import { contact } from "@/content/company";
-import { createBookNowDraft, normalizeBookNowPayload, resolveBookingContext, validateBookNowPayload } from "./model";
+import { createBookNowDraft, createIdempotencyKey, normalizeBookNowPayload, resolveBookingContext, validateBookNowPayload } from "./model";
 import type { BookNowDraft, BookNowErrors, SubmissionResult } from "./types";
 import { trackEvent, type BookingOrigin } from "@/features/analytics/events";
+import { readStoredAttribution } from "./attribution";
+import { ELAPSED_FIELD, HONEYPOT_FIELD } from "./spam-guard";
 
 // Every terminal outcome except the field-level "invalid" case, which is
 // handled separately via the `errors` state instead of ever being stored here.
 type CompletedResult = Exclude<SubmissionResult, { status: "invalid" }>;
 
-const fieldClass = "min-h-12 w-full rounded-card border border-steel bg-surface px-4 py-3 text-base text-navy transition-colors placeholder:text-slate/65 focus:border-brand-primary";
+const fieldClass = "min-h-12 w-full rounded-card border border-steel bg-surface px-4 py-3 text-base text-navy transition-colors placeholder:text-slate/90 focus:border-brand-primary";
 
 type BookNowModalProps = {
   analyticsOrigin: BookingOrigin;
@@ -36,6 +38,12 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
   const selectedService = selectedCategory?.children.find((service) => service.id === selection);
   const selectedContext = { categoryId: selectedCategory?.id, serviceId: selectedService?.id, offer };
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  // The modal remounts per open (keyed), so this is "time since this form appeared".
+  const [openedAt] = useState(() => Date.now());
+  // Same key for every send from this open form, so pressing Send again after a
+  // lost response cannot create a second request. A reopened form gets a new key.
+  const [idempotencyKey] = useState(createIdempotencyKey);
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -108,7 +116,7 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const payload = normalizeBookNowPayload({ ...draft, ...selectedContext, issue, sourcePath: window.location.pathname, campaignToken });
+    const payload = normalizeBookNowPayload({ ...draft, ...selectedContext, issue, sourcePath: window.location.pathname, campaignToken, attribution: readStoredAttribution(), idempotencyKey });
     const validationErrors = validateBookNowPayload(payload);
     if (Object.keys(validationErrors).length) {
       focusErrorsRef.current = true;
@@ -117,7 +125,7 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
     }
     setSubmitting(true);
     try {
-      const response = await fetch("/api/book-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const response = await fetch("/api/book-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, [HONEYPOT_FIELD]: honeypotRef.current?.value ?? "", [ELAPSED_FIELD]: Date.now() - openedAt }) });
       const data = await response.json() as SubmissionResult;
       if (response.status === 201 && data?.ok === true && data.status === "received" && !analyticsSubmittedRef.current) {
         analyticsSubmittedRef.current = true;
@@ -132,7 +140,7 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
       setResult(data);
     } catch {
       focusErrorsRef.current = true;
-      setErrors({ form: "We couldn't confirm whether your request arrived. Please call Apex before trying again so we can avoid a duplicate request." });
+      setErrors({ form: "We couldn't confirm whether your request arrived. You can press Send Request again; repeating it will not create a duplicate. If it keeps failing, please call us." });
       setSubmitting(false);
     }
   }
@@ -202,6 +210,13 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
                   <option value="">Help me choose</option>
                   {primaryServices.map((category) => <optgroup key={category.id} label={category.name}><option value={category.id}>{category.name} — general request</option>{category.children.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</optgroup>)}
                 </select>
+              </div>
+              {/* Honeypot: off-screen, `inert` (not focusable, not in the accessibility
+                  tree) and aria-hidden, so people and assistive tech never reach it. Real
+                  users leave it empty; form-filling bots populate it. Do not give it a
+                  visible label or remove `inert`. Outside the grid so layout is unaffected. */}
+              <div aria-hidden="true" inert style={{ position: "absolute", left: "-10000px", width: "1px", height: "1px", overflow: "hidden" }}>
+                <input ref={honeypotRef} type="text" name={HONEYPOT_FIELD} defaultValue="" tabIndex={-1} autoComplete="off" />
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-4">
                 <div className="col-span-2">

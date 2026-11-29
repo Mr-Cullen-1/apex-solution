@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const createLoader = require('./load-ts.cjs');
-const valid = { fullName: 'Staging Test', phone: '5165550199', zipCode: '10001', message: 'Test request' };
+const valid = { fullName: 'Staging Test', phone: '5165550199', zipCode: '10001', message: 'Test request', elapsedMs: 9000 };
 function route(limit = { status: 'allowed' }) {
   let writes = 0;
   const load = createLoader({
@@ -27,7 +27,7 @@ test('byte cap counts multibyte chunks; cancels stream immediately on overflow',
   assert.equal(response.status, 413); assert.equal(cancelled, true); assert.equal(r.writes(), 0);
 });
 test('rejects wrong content type, cross-site origin, malformed JSON and invalid fields without persistence', async () => {
-  for (const [req, status] of [[request(valid, { 'content-type': 'text/plain' }), 415], [request(valid, { origin: 'https://evil.test' }), 403], [request('{'), 400], [request({}), 400]]) {
+  for (const [req, status] of [[request(valid, { 'content-type': 'text/plain' }), 415], [request(valid, { origin: 'https://evil.test' }), 403], [request('{'), 400], [request({ elapsedMs: 9000 }), 400]]) {
     const r = route(); const response = await r.post(req); assert.equal(response.status, status); assert.equal(response.headers.get('cache-control'), 'no-store'); assert.equal(r.writes(), 0);
   }
 });

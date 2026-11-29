@@ -35,6 +35,10 @@ export type LeadForTelegram = {
    * resolveSourceLabel() (src/features/booking/model.ts) -- e.g. "Book Now",
    * "Admin / Phone", "Instagram", "Facebook". */
   sourceLabel: string;
+  /** One short ad-attribution line from formatAttributionSummary()
+   * (src/features/booking/attribution.ts), e.g. "google / cpc · campaign: x ·
+   * gclid". Omitted entirely when the request carried no click ID or UTM. */
+  attributionLine?: string | null;
   fullName: string;
   phone: string;
   email: string | null;
@@ -108,6 +112,7 @@ function buildMessageLines(lead: LeadForTelegram, message: string): string[] {
     "",
     "🌐 Source:",
     lead.sourceLabel,
+    ...(lead.attributionLine ? ["", "📣 Campaign:", lead.attributionLine] : []),
     "",
     "🆔 Request ID:",
     lead.requestId,

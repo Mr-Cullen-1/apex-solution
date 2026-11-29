@@ -12,6 +12,7 @@ import { ActivityTimeline } from "@/components/admin/activity-timeline";
 import { AddNoteForm } from "@/components/admin/add-note-form";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { resolveSourceLabel } from "@/features/booking/model";
+import type { AttributionKey } from "@/features/booking/attribution";
 import { ReviewInvitationCard } from "@/components/admin/requests/review-invitation-card";
 import { listReviewInvitationsForRequest } from "@/features/admin/reviews/invitations-repository";
 
@@ -26,6 +27,12 @@ function formatDateTime(iso: string | null): string {
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
 }
+
+const attributionRows: [AttributionKey, string][] = [
+  ["utm_source", "UTM source"], ["utm_medium", "UTM medium"], ["utm_campaign", "UTM campaign"],
+  ["utm_term", "UTM term"], ["utm_content", "UTM content"],
+  ["gclid", "Google click ID (gclid)"], ["gbraid", "gbraid"], ["wbraid", "wbraid"],
+];
 
 type RequestDetailPageProps = { params: Promise<{ id: string }> };
 
@@ -105,6 +112,21 @@ export default async function AdminRequestDetailPage({ params }: RequestDetailPa
             </dl>
             <p className="mt-5 text-xs font-bold uppercase tracking-[0.08em] text-slate">Customer message</p>
             <p className="mt-2 whitespace-pre-line rounded-control bg-page-bg p-4 text-sm leading-6 text-navy">{request.message}</p>
+          </SectionCard>
+
+          <SectionCard title="Campaign attribution">
+            {request.attribution ? (
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-4 text-sm sm:grid-cols-3">
+                {attributionRows.filter(([key]) => request.attribution?.[key]).map(([key, label]) => (
+                  <div key={key}>
+                    <dt className="text-slate">{label}</dt>
+                    <dd className="mt-1.5 break-all text-navy">{request.attribution?.[key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-sm text-slate">No ad click ID or UTM parameters were captured for this request.</p>
+            )}
           </SectionCard>
 
           <SectionCard title="Delivery">

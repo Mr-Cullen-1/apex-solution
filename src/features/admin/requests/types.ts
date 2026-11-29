@@ -1,3 +1,4 @@
+import type { Attribution } from "@/features/booking/attribution";
 import type { RequestStatus } from "@/features/booking/types";
 
 export type { RequestStatus };
@@ -36,6 +37,8 @@ export type AdminRequest = {
   message: string;
   smsConsent: boolean;
   sourcePath: string | null;
+  /** Whitelisted ad click IDs / UTM parameters, or null when none were captured. */
+  attribution: Attribution | null;
   requestStatus: RequestStatus;
   offerLabel: string | null;
   discountPercent: number | null;
