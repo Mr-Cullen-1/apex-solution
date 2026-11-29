@@ -893,3 +893,7 @@ in `src/lib/admin-host.ts`, not an env var — it names a specific,
 already-DNS-configured production hostname, not a per-environment value
 (local dev and preview deployments simply never match it, so they keep
 serving Admin at `/admin` exactly as before).
+
+## Blog editor (added November 29, 2026)
+
+`/admin/blog`, `/admin/blog/new` and `/admin/blog/<slug>` let ADMIN and SUPER_ADMIN edit built-in articles and write new ones, stored in `public.blog_posts` and written only through the admin-checked RPCs `admin_save_blog_post` and `admin_delete_blog_post`. Same authorization tier as Requests and Campaign Links; every save action calls `requireAdmin()` itself. Public cache invalidation on save follows the same principle as section 14. Full description, limits and rollout: [BLOG_ADMIN.md](BLOG_ADMIN.md).

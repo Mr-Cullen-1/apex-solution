@@ -3,8 +3,10 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import type { ServiceCategory } from "@/types/content";
 import { CompactOffer, FinalServiceCta, ProblemDiscovery, RelevantBrands, ServiceDirectory, ServiceFaqs, ServiceHero, ServiceProcess, ServiceRegion } from "./service-sections";
 import { ServiceStructuredData } from "./service-structured-data";
+import { RelatedGuides } from "@/components/resources/related-guides";
+import type { PublishedResource } from "@/types/resource";
 
-export function ServiceCategoryPage({ category }: { category: ServiceCategory }) {
+export function ServiceCategoryPage({ category, guides = [] }: { category: ServiceCategory; guides?: readonly PublishedResource[] }) {
   return (
     <main id="main-content" className="flex-1 bg-page-bg">
       <ServiceStructuredData name={`${category.name} Services`} description={category.description} path={category.href} />
@@ -22,6 +24,7 @@ export function ServiceCategoryPage({ category }: { category: ServiceCategory })
       <RelevantBrands groupIds={category.brandGroupIds} />
       <ServiceRegion />
       <ServiceFaqs items={category.faqs} serviceName={category.name} />
+      <RelatedGuides articles={guides} />
       <FinalServiceCta title={`Let’s talk about your ${category.name.toLowerCase()} needs.`} categoryId={category.id} />
     </main>
   );

@@ -1,5 +1,7 @@
 # Apex Blog and ZIP Coverage — Completion Report
 
+> Update (2026-11-29): articles can now be edited and added from the admin panel, and the blog is surfaced on the homepage, service pages and footer; see [BLOG_ADMIN.md](BLOG_ADMIN.md).
+>
 > Note (2026-11-29): the QA evidence folders `output/blog-qa/` and `output/article-1/` cited below were archived; see [archive/README.md](archive/README.md). `output/blog-source/` and `output/blog-assets/` remain in place.
 
 Prepared locally on **28 November 2026**. No commit, push or deployment was performed. The latest client request explicitly approves all 13 supplied articles for public `/blog` routes, superseding the earlier draft-only Article 1 request. Unrelated planned drafts stay private.

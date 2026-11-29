@@ -1,8 +1,9 @@
 import { ResourceListing } from "@/components/resources/resource-listing";
-import { getPublishedResources } from "@/content/resources/index";
+import { listPublishedResources } from "@/content/resources/store";
 import { resourceListingMetadata } from "@/lib/resource-seo";
 
-export function generateMetadata() {
-  return resourceListingMetadata("Blog & Resources", "Practical appliance, heating and commercial equipment guides from Apex Home Services: troubleshooting checks, maintenance advice and when to call a pro.", "/blog", getPublishedResources().length > 0);
+export const revalidate = 300;
+export async function generateMetadata() {
+  return resourceListingMetadata("Blog & Resources", "Practical appliance, heating and commercial equipment guides from Apex Home Services: troubleshooting checks, maintenance advice and when to call a pro.", "/blog", (await listPublishedResources()).length > 0);
 }
-export default function BlogPage() { return <ResourceListing articles={getPublishedResources()} />; }
+export default async function BlogPage() { return <ResourceListing articles={await listPublishedResources()} />; }

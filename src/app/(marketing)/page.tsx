@@ -10,6 +10,8 @@ import { PricingStrip } from "@/components/home/pricing-strip";
 import { TrustStrip } from "@/components/home/trust-strip";
 import { homeMeta } from "@/content/company";
 import { OrganizationStructuredData } from "@/components/public/organization-structured-data";
+import { LatestGuides } from "@/components/resources/latest-guides";
+import { homepageGuides, listPublishedResources } from "@/content/resources/store";
 
 export const metadata: Metadata = {
   title: { absolute: homeMeta.title },
@@ -26,7 +28,8 @@ export const metadata: Metadata = {
 // appear" expectation.
 export const revalidate = 120;
 
-export default function Home() {
+export default async function Home() {
+  const guides = homepageGuides(await listPublishedResources());
   return (
     <main id="main-content" className="home-page flex-1 bg-page-bg">
       <OrganizationStructuredData />
@@ -38,6 +41,7 @@ export default function Home() {
       <FirstTimeOffer />
       <ApexResults />
       <BrandsWeService />
+      <LatestGuides articles={guides} />
       <AreasJournalAndFinal />
     </main>
   );

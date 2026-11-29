@@ -8,13 +8,12 @@ import { ResourceAuthor } from "./resource-author";
 import { ResourceImage } from "./resource-image";
 import { ResourceContent, ResourceText } from "./resource-content";
 import { getResourceCategory, resourceCategoryPath } from "@/content/resources/categories";
-import { getRelatedResources, getRelatedServices, resourcePath } from "@/content/resources/index";
+import { getRelatedServices, resourcePath } from "@/content/resources/index";
 import { resourceStructuredData } from "@/lib/resource-seo";
 import type { PublishedResource } from "@/types/resource";
 
-export function ResourceArticle({ article }: { article: PublishedResource }) {
+export function ResourceArticle({ article, related = [] }: { article: PublishedResource; related?: readonly PublishedResource[] }) {
   const category = getResourceCategory(article.category)!;
-  const related = getRelatedResources(article);
   const services = getRelatedServices(article);
   const headings = article.content.filter((block) => block.type === "heading");
   const schema = resourceStructuredData(article);

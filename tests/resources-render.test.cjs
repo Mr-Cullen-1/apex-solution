@@ -33,9 +33,9 @@ test('production blog route generates 13 client articles and rejects all draft/u
   const page = draftLoad('src/app/(marketing)/blog/[slug]/page.tsx');
   const { plannedDrafts } = draftLoad('src/content/resources/planned-drafts.ts');
   const { getPublishedResources } = draftLoad('src/content/resources/index.ts');
-  assert.equal(page.dynamicParams, false);
-  assert.equal(page.generateStaticParams().length, 13);
-  assert.deepEqual(page.generateStaticParams(), getPublishedResources().map(article => ({ slug: article.slug })));
+  assert.equal(page.dynamicParams, true, 'admin-published slugs render on first request');
+  assert.equal((await page.generateStaticParams()).length, 13);
+  assert.deepEqual(await page.generateStaticParams(), getPublishedResources().map(article => ({ slug: article.slug })));
   for (const slug of [...plannedDrafts.map(article => article.slug), 'missing']) {
     await assert.rejects(page.default({ params: Promise.resolve({ slug }) }), /NOT_FOUND/);
     await assert.rejects(page.generateMetadata({ params: Promise.resolve({ slug }) }), /NOT_FOUND/);
@@ -44,11 +44,11 @@ test('production blog route generates 13 client articles and rejects all draft/u
 
 test('published fixture goes through real route, metadata, category and sitemap helpers', async () => {
   const page = load('src/app/(marketing)/blog/[slug]/page.tsx');
-  assert.deepEqual(page.generateStaticParams(), [{ slug: fixture.slug }]);
+  assert.deepEqual(await page.generateStaticParams(), [{ slug: fixture.slug }]);
   const props = { params: Promise.resolve({ slug: fixture.slug }) };
   assert.equal((await page.generateMetadata(props)).alternates.canonical, fixture.canonicalUrl);
   assert.ok(renderToStaticMarkup(await page.default(props)).includes(fixture.title));
-  const sitemap = load('src/app/sitemap.ts').default();
+  const sitemap = await load('src/app/sitemap.ts').default();
   assert.ok(sitemap.some(item => item.url === fixture.canonicalUrl));
   const category = load('src/app/(marketing)/blog/category/[category]/page.tsx');
   const categoryProps = { params: Promise.resolve({ category: 'hvac-heating' }) };

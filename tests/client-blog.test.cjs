@@ -145,8 +145,8 @@ test('all source headings, 55 FAQs and nine tables are retained across the 13 ar
   assert.equal(getPublishedResources().flatMap(article => article.content).filter(block => block.type === 'heading').length, source.articles.flatMap(article => article.blocks).filter(block => block.type === 'heading').length);
 });
 
-test('resource and full sitemaps expose every client canonical once and no legacy or draft article', () => {
-  for (const entries of [resourceSitemapEntries(), sitemap()]) {
+test('resource and full sitemaps expose every client canonical once and no legacy or draft article', async () => {
+  for (const entries of [resourceSitemapEntries(), await sitemap()]) {
     const urls = entries.map(entry => entry.url);
     assert.equal(new Set(urls).size, urls.length, 'Duplicate sitemap URL');
     for (const original of source.articles) {

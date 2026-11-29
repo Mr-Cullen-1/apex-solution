@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { company } from "@/content/company";
 import { logoutAction } from "@/features/admin/auth/actions";
-import { CloseIcon, GridIcon, InboxIcon, LockIcon, LogoutIcon, MenuIcon, PlusIcon, ShieldIcon, StarIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
+import { CloseIcon, GridIcon, InboxIcon, LockIcon, LogoutIcon, MenuIcon, MessageIcon, PlusIcon, ShieldIcon, StarIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
 import type { AdminRole } from "@/features/admin/auth/types";
 
 type NavIcon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -22,6 +22,7 @@ const OPERATIONS_GROUP: NavGroup = {
     { href: "/admin/customers", label: "Customers", icon: UsersIcon },
     { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
     { href: "/admin/campaign-links", label: "Campaign Links", icon: TagIcon },
+    { href: "/admin/blog", label: "Blog", icon: MessageIcon },
   ],
 };
 
