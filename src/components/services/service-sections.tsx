@@ -48,7 +48,7 @@ export function ServiceHero({ eyebrow, title, summary, mediaId, breadcrumbs, ima
             <nav aria-label="On this page" className="service-section-links"><a href="#service-details">{anchorLabel} ↓</a><a href="#process-heading">How it works ↓</a><a href="#service-faq-heading">Questions ↓</a></nav>
           </div>
           <div className="relative h-44 overflow-hidden sm:h-56 md:h-full md:min-h-80">
-            <Image src={asset.src} alt={asset.alt} fill loading="eager" fetchPriority="high" sizes="(min-width: 1440px) 525px, (min-width: 768px) 37vw, 92vw" className="object-cover" style={{ objectPosition: asset.focalPoint }} />
+            <Image src={asset.src} alt={asset.alt} fill preload sizes="(min-width: 1440px) 525px, (min-width: 768px) 37vw, 92vw" className="object-cover" style={{ objectPosition: asset.focalPoint }} />
             <span className="absolute bottom-4 left-4 right-4 w-fit rounded-control bg-ink/85 px-4 py-2.5 text-[0.65rem] font-bold uppercase tracking-[0.14em] text-white">{imageCaption}</span>
           </div>
         </div>
