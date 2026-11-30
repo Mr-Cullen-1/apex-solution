@@ -10,7 +10,7 @@ const chip = "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control b
 const chipOff = "border-steel bg-surface text-navy hover:border-navy";
 const chipOn = "border-navy bg-navy text-white";
 
-export function ResourceSearch({ items, categories, featuredSlug, featured, showTopics = true }: { items: readonly Item[]; categories: readonly Category[]; featuredSlug?: string; featured?: ReactNode; showTopics?: boolean }) {
+export function ResourceSearch({ items, categories, featuredSlug, featured, showTopics = true, showSearch = true }: { items: readonly Item[]; categories: readonly Category[]; featuredSlug?: string; featured?: ReactNode; showTopics?: boolean; showSearch?: boolean }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -22,7 +22,7 @@ export function ResourceSearch({ items, categories, featuredSlug, featured, show
   const activeCategory = categories.find((item) => item.id === category);
 
   return <div>
-    <div className="rounded-panel border border-steel bg-surface p-4 shadow-soft sm:p-6">
+    {showSearch && <div className="rounded-panel border border-steel bg-surface p-4 shadow-soft sm:p-6">
       <form role="search" aria-label="Search blog articles" onSubmit={(event) => event.preventDefault()}>
         <label htmlFor="blog-search" className="sr-only">Search articles</label>
         <div className="relative">
@@ -38,13 +38,13 @@ export function ResourceSearch({ items, categories, featuredSlug, featured, show
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">{categories.filter((item) => item.group === group).map((item) => <button key={item.id} type="button" aria-pressed={category === item.id} onClick={() => setCategory(category === item.id ? "" : item.id)} className={`${chip} ${category === item.id ? chipOn : chipOff}`}>{item.name}<span className={`text-xs ${category === item.id ? "text-white/75" : "text-slate"}`}>{countOf(item.id)}</span></button>)}</div>
         </div>)}
       </div>}
-    </div>
+    </div>}
 
-    <p role="status" aria-live="polite" className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate"><span>{matching.length} {matching.length === 1 ? "article" : "articles"}{filtering ? " found" : " to explore"}{activeCategory ? ` in ${activeCategory.name}` : ""}</span>{filtering && <button type="button" onClick={() => { setQuery(""); setCategory(""); }} className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline underline-offset-4">Clear filters</button>}</p>
+    {showSearch && <p role="status" aria-live="polite" className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate"><span>{matching.length} {matching.length === 1 ? "article" : "articles"}{filtering ? " found" : " to explore"}{activeCategory ? ` in ${activeCategory.name}` : ""}</span>{filtering && <button type="button" onClick={() => { setQuery(""); setCategory(""); }} className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline underline-offset-4">Clear filters</button>}</p>}
 
     {!filtering && featured && <section aria-labelledby="resource-featured" className="mt-4"><h2 id="resource-featured" className="sr-only">Featured article</h2>{featured}</section>}
     {(filtering || visible.length > 0) && <section aria-labelledby="resource-latest" className={filtering ? "mt-4" : "mt-12"}>
-      <div className="mb-7 flex items-end justify-between gap-4"><div><p className="eyebrow">{filtering ? "Matching guides" : "The library"}</p><h2 id="resource-latest" className="mt-3 text-balance text-3xl font-semibold tracking-[-0.03em] text-navy sm:text-4xl">{filtering ? "Search results" : "More guides"}</h2></div></div>
+      <div className="mb-7 flex items-end justify-between gap-4"><div><p className="eyebrow">{filtering ? "Matching guides" : "The library"}</p><h2 id="resource-latest" className="mt-3 text-balance text-3xl font-semibold tracking-[-0.03em] text-navy sm:text-4xl">{filtering ? "Search results" : featured ? "More guides" : "All guides"}</h2></div></div>
       {visible.length ? <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{visible.map((item) => <div key={item.slug} data-blog-card={item.slug} className="min-w-0">{item.card}</div>)}</div> : <div className="rounded-panel border border-steel bg-surface p-8 sm:p-10"><h3 className="text-xl font-semibold text-navy">No articles found</h3><p className="mt-3 max-w-xl leading-7 text-slate">Try another appliance name, or clear your filters to browse every guide.</p><button type="button" onClick={() => { setQuery(""); setCategory(""); }} className="mt-5 inline-flex min-h-12 items-center rounded-control bg-navy px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-primary">Clear filters</button></div>}
     </section>}
   </div>;

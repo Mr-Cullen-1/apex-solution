@@ -5,6 +5,7 @@ import { ResourceBreadcrumbs } from "./resource-navigation";
 import { ResourceCTA } from "./resource-cta";
 import { ResourceCard, ResourceDate } from "./resource-card";
 import { ResourceSearch } from "./resource-search";
+import { BlogHelpPrompt } from "./blog-help-prompt";
 import { resourceCategories, resourceCategoryPath } from "@/content/resources/categories";
 import type { PublishedResource, ResourceCategoryId } from "@/types/resource";
 
@@ -16,7 +17,8 @@ type Category = { id: ResourceCategoryId; name: string; description: string };
  * reflects it, so a category page still links onward to every other topic.
  */
 export function ResourceListing({ articles, category, allArticles = articles }: { articles: readonly PublishedResource[]; category?: Category; allArticles?: readonly PublishedResource[] }) {
-  const featured = articles.find((article) => article.slug === "furnace-not-heating") || articles[0];
+  // A single-topic page is already a short list, so it shows every article as a card; only /blog features one.
+  const featured = category ? undefined : articles.find((article) => article.slug === "furnace-not-heating") || articles[0];
   const topics = resourceCategories.filter((item) => allArticles.some((article) => article.category === item.id));
   const pageTopics = resourceCategories.filter((item) => articles.some((article) => article.category === item.id));
   const topicGroups = [...new Set(topics.map((item) => item.group))];
@@ -24,7 +26,7 @@ export function ResourceListing({ articles, category, allArticles = articles }: 
   const countIn = (id: string) => allArticles.filter((article) => article.category === id).length;
 
   return <main id="main-content" className="flex-1 bg-page-bg">
-    <section className="section-y-tight pb-2 sm:pb-4"><Container>
+    <section className="section-y-top pb-6 sm:pb-8"><Container>
       <ResourceBreadcrumbs items={[{ name: "Home", href: "/" }, { name: "Blog", href: "/blog" }, ...(category ? [{ name: category.name, href: resourceCategoryPath(category.id) }] : [])]} className="mb-5 sm:mb-6" />
       <div className="grid gap-8 rounded-panel border border-steel bg-surface p-6 shadow-soft sm:rounded-hero sm:p-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end lg:gap-14 lg:p-14">
         <div>
@@ -33,16 +35,16 @@ export function ResourceListing({ articles, category, allArticles = articles }: 
           <p className="mt-6 max-w-2xl text-base leading-7 text-slate sm:text-lg sm:leading-8">{category?.description || "Explore the Apex Home Services blog for appliance troubleshooting, heating advice, and commercial equipment care. Know what to check, when to stop, and how to get professional help."}</p>
           {category && <Link href="/blog" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-navy underline-offset-4 hover:underline"><ArrowRightIcon className="size-4 rotate-180" />All guides</Link>}
         </div>
-        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-panel bg-white/15 text-white lg:grid-cols-1">
+        <dl className={`grid gap-px overflow-hidden rounded-panel bg-white/15 text-white lg:grid-cols-1 ${category ? "grid-cols-2" : "grid-cols-3"}`}>
           <div className="bg-brand-dark p-5 lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:px-7"><dt className="text-xs font-bold uppercase tracking-[0.12em] text-white/75">{articles.length === 1 ? "Guide" : "Guides"}</dt><dd className="mt-2 text-3xl font-semibold tracking-[-0.03em] lg:mt-0 lg:text-4xl">{articles.length}</dd></div>
-          <div className="bg-brand-dark p-5 lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:px-7"><dt className="text-xs font-bold uppercase tracking-[0.12em] text-white/75">{pageTopics.length === 1 ? "Topic" : "Topics"}</dt><dd className="mt-2 text-3xl font-semibold tracking-[-0.03em] lg:mt-0 lg:text-4xl">{pageTopics.length}</dd></div>
+          {!category && <div className="bg-brand-dark p-5 lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:px-7"><dt className="text-xs font-bold uppercase tracking-[0.12em] text-white/75">{pageTopics.length === 1 ? "Topic" : "Topics"}</dt><dd className="mt-2 text-3xl font-semibold tracking-[-0.03em] lg:mt-0 lg:text-4xl">{pageTopics.length}</dd></div>}
           {latest && <div className="bg-brand-dark p-5 lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:px-7"><dt className="text-xs font-bold uppercase tracking-[0.12em] text-white/75">Latest</dt><dd className="mt-2 text-sm font-semibold leading-5 lg:mt-0 lg:text-right"><ResourceDate value={latest} short /></dd></div>}
         </dl>
       </div>
     </Container></section>
 
-    <section className="section-y-tight"><Container>
-      <ResourceSearch showTopics={!category} items={articles.map((article) => ({ slug: article.slug, title: article.title, keywords: article.tags, category: article.category, card: <ResourceCard article={article} /> }))} categories={pageTopics} featuredSlug={featured?.slug} featured={featured ? <ResourceCard article={featured} featured /> : undefined} />
+    <section className="section-y-bottom"><Container>
+      <ResourceSearch showTopics={!category} showSearch={!category} items={articles.map((article) => ({ slug: article.slug, title: article.title, keywords: article.tags, category: article.category, card: <ResourceCard article={article} /> }))} categories={pageTopics} featuredSlug={featured?.slug} featured={featured ? <ResourceCard article={featured} featured /> : undefined} />
     </Container></section>
 
     <section className="bg-brand-dark section-y text-white" aria-labelledby="blog-topics-heading"><Container>
@@ -54,6 +56,7 @@ export function ResourceListing({ articles, category, allArticles = articles }: 
       </nav>
     </Container></section>
 
-    <section className="section-y"><Container><ResourceCTA /></Container></section>
+    <section className="section-y-top section-y-bottom"><Container><ResourceCTA /></Container></section>
+    <BlogHelpPrompt issue={category ? `Blog: ${category.name}` : "From the Apex blog"} />
   </main>;
 }

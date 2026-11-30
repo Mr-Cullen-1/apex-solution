@@ -107,6 +107,7 @@ test('public routes serve admin posts: page, metadata, sitemap, category and leg
     '@/lib/supabase/server': { isSupabaseConfigured: () => true, getSupabaseServerClient: () => ({ from: () => ({ select: () => ({ abortSignal: async () => ({ data: [customRow('live-guide'), Object.assign(customRow('draft-guide'), { status: 'draft' })], error: null }) }) }) }) },
     'next/navigation': { notFound: () => { throw new Error('NOT_FOUND'); }, permanentRedirect: url => { throw new Error('REDIRECT ' + url); } },
     '@/components/ui/booking-link': { BookingLink: () => React.createElement('button', null, 'Book') },
+    '@/features/booking/book-now-context': { useBookNow: () => ({ open() {}, isOpen: false }) },
   });
   void load;
   const page = withNav('src/app/(marketing)/blog/[slug]/page.tsx');

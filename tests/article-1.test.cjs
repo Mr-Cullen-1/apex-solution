@@ -95,7 +95,7 @@ test('contextual government links and source list render safely with descriptive
 });
 
 test('Article 1 publication fixture produces matching Article and Breadcrumb structured data', () => {
-  const previewLoad = require('./load-ts.cjs')({ '@/components/ui/booking-link': { BookingLink: () => React.createElement('button', { type: 'button' }, 'QA booking') } });
+  const previewLoad = require('./load-ts.cjs')({ '@/components/ui/booking-link': { BookingLink: () => React.createElement('button', { type: 'button' }, 'QA booking') }, '@/features/booking/book-now-context': { useBookNow: () => ({ open() {}, isOpen: false }) } });
   const { ResourceArticle } = previewLoad('src/components/resources/resource-article.tsx');
   const candidate = { ...article, status: 'published', editorialNote: null, publishedAt: '2026-01-01' };
   const html = renderToStaticMarkup(React.createElement(ResourceArticle, { article: candidate }));

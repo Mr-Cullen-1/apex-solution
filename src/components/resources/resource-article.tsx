@@ -9,10 +9,24 @@ import { ResourceAuthor } from "./resource-author";
 import { ResourceImage } from "./resource-image";
 import { ResourceContent, ResourceText } from "./resource-content";
 import { ResourceToc } from "./resource-toc";
+import { BlogHelpPrompt } from "./blog-help-prompt";
+import { primaryServices } from "@/content/services";
 import { getResourceCategory, resourceCategoryPath } from "@/content/resources/categories";
 import { getRelatedServices, resourcePath } from "@/content/resources/index";
 import { resourceStructuredData } from "@/lib/resource-seo";
 import type { PublishedResource } from "@/types/resource";
+
+/** The booking-modal service an article points to, taken from its first related service that exists. */
+function bookingContextFor(article: PublishedResource): { categoryId?: string; serviceId?: string } {
+  for (const path of article.relatedServices) {
+    for (const category of primaryServices) {
+      if (category.href === path) return { categoryId: category.id };
+      const service = category.children.find((item) => item.href === path);
+      if (service) return { categoryId: category.id, serviceId: service.id };
+    }
+  }
+  return {};
+}
 
 export function ResourceArticle({ article, related = [] }: { article: PublishedResource; related?: readonly PublishedResource[] }) {
   const category = getResourceCategory(article.category)!;
@@ -74,10 +88,11 @@ export function ResourceArticle({ article, related = [] }: { article: PublishedR
     {related.length > 0 && <section id="resource-related" className="section-y-tight" aria-labelledby="resource-related-heading"><Container>
       <p className="eyebrow">Keep reading</p>
       <h2 id="resource-related-heading" className="mt-3 mb-8 text-balance text-3xl font-semibold tracking-[-0.03em] text-navy sm:text-4xl">Related articles</h2>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{related.map((entry) => <ResourceCard key={entry.id} article={entry} />)}</div>
+      <div className={`grid gap-6 md:grid-cols-2 ${related.length > 2 ? "lg:grid-cols-3" : "max-w-4xl"}`}>{related.map((entry) => <ResourceCard key={entry.id} article={entry} />)}</div>
     </Container></section>}
 
-    <section className="section-y"><Container><ResourceCTA /></Container></section>
+    <section className="section-y-top section-y-bottom"><Container><ResourceCTA /></Container></section>
+    <BlogHelpPrompt {...bookingContextFor(article)} issue={`Blog: ${article.title}`.slice(0, 60)} />
     <OrganizationStructuredData />{schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />}
   </main>;
 }

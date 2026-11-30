@@ -31,5 +31,6 @@ const entries = [fixture, ...resources];
 const load = createLoader({
   './articles': { resources: entries },
   '@/components/ui/booking-link': { BookingLink: () => React.createElement('button', { type: 'button' }, 'Book Now (QA fixture)') },
+  '@/features/booking/book-now-context': { useBookNow: () => ({ open() {}, isOpen: false }) },
 });
 module.exports = { fixture, entries, load };
