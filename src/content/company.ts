@@ -6,7 +6,7 @@ export const contact: ContactDetails = {
   smsHref: "sms:+15165860826",
   email: null,
   address: null,
-  hours: "Monday-Friday, 9 AM-6 PM",
+  hours: "Monday-Saturday, 8 AM-8 PM Eastern Time",
 };
 
 export const company = {

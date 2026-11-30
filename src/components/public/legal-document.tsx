@@ -31,7 +31,7 @@ export function LegalDocumentView({ document, other }: { document: LegalDocument
                 </section>
               ))}
               <p className="!mt-14 border-t border-steel pt-6 text-sm">
-                Questions? Call <a href={legalFacts.phoneHref ?? undefined} className="font-semibold text-navy underline underline-offset-4">{legalFacts.phone}</a> ({legalFacts.hours}). See also our <Link href={other.href} className="font-semibold text-navy underline underline-offset-4">{other.label}</Link>.
+                Questions? Email <a href={`mailto:${legalFacts.privacyEmail}`} className="font-semibold text-navy underline underline-offset-4">{legalFacts.privacyEmail}</a> or call <a href={legalFacts.phoneHref ?? undefined} className="font-semibold text-navy underline underline-offset-4">{legalFacts.phone}</a> ({legalFacts.hours}). See also our <Link href={other.href} className="font-semibold text-navy underline underline-offset-4">{other.label}</Link>.
               </p>
             </div>
           </div>
