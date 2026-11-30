@@ -242,10 +242,9 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
                 </div>
               </div>
 
-              {/* TODO(legal): this wording is in-house draft copy, not yet reviewed/approved by
-                  legal or business. Do not replace it with language copied from a reference
-                  site. Must stay optional (never required to submit) and must not claim
-                  marketing consent or link to a Privacy/Terms page that doesn't exist yet. */}
+              {/* Consent wording must stay optional (never required to submit) and must not
+                  claim marketing consent. Do not replace it with language copied from a
+                  reference site; change it only with the business owner's approval. */}
               <label className="mt-3 flex cursor-pointer items-start gap-2.5 min-h-11 text-sm leading-6 text-slate sm:mt-4">
                 <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-navy" checked={draft.serviceTextConsent} onChange={(event) => update("serviceTextConsent", event.target.checked)} />
                 I agree that my phone number may be used for service-request text communication. This is not marketing consent.
@@ -255,7 +254,7 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
               <button type="submit" disabled={submitting} className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-brand-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-wait disabled:opacity-60">
                 {submitting ? "Sending…" : "Send Request"}
               </button>
-              <p className="mt-2 text-xs leading-5 text-slate">Apex coordinates requests with independent service professionals. Sending this does not confirm an appointment. Availability is confirmed when Apex follows up.</p>
+              <p className="mt-2 text-xs leading-5 text-slate">Apex coordinates requests with independent service professionals. Sending this does not confirm an appointment. Availability is confirmed when Apex follows up. See our <a href="/privacy-policy" target="_blank" rel="noopener" className="font-semibold text-navy underline underline-offset-2">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener" className="font-semibold text-navy underline underline-offset-2">Terms</a>.</p>
               </div>
             </form>
           )}

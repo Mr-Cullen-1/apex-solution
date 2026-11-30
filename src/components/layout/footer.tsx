@@ -28,7 +28,10 @@ export function Footer() {
           </div>
 
           <div className="mt-12 border-t border-footer-border pt-6 text-xs leading-6 text-footer-muted md:mt-16">
-            <p>© {new Date().getFullYear()} {company.name}. All rights reserved.</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p>© {new Date().getFullYear()} {company.name}. All rights reserved.</p>
+              <nav aria-label="Legal"><ul className="flex flex-wrap gap-x-6"><li><Link className="inline-block py-1.5 hover:text-white" href="/privacy-policy">Privacy Policy</Link></li><li><Link className="inline-block py-1.5 hover:text-white" href="/terms">Terms of Service</Link></li></ul></nav>
+            </div>
           </div>
         </Container>
       </footer>
