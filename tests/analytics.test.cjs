@@ -39,7 +39,7 @@ test('adapter exists and rejects arbitrary payloads, private routes, invalid cat
   const props = { placement: 'header', initiator: 'booking_cta', category_id: 'cooling', service_id: 'ac-repair', email: 'private@example.test', requestId: 'secret' };
   trackEvent('booking_click', props);
   assert.equal(window.dataLayer.length, 1);
-  assert.deepEqual(window.dataLayer[0], { ...load(modulePath).analyticsContext(window.location), event: 'booking_click', placement: 'header', initiator: 'booking_cta', page_path: '/contact', form_id: 'book_now', category_id: 'cooling', service_id: 'ac-repair', contact_method: null });
+  assert.deepEqual(window.dataLayer[0], { ...load(modulePath).analyticsContext(window.location), event: 'booking_click', placement: 'header', initiator: 'booking_cta', page_path: '/contact', form_id: 'book_now', event_id: null, category_id: 'cooling', service_id: 'ac-repair', contact_method: null });
   for (const pathname of ['/admin', '/admin/login', '/review', '/review/private-token', '/l/private-token', '/unknown/private']) {
     window.location.pathname = pathname; trackEvent('booking_click', props);
   }
@@ -68,7 +68,7 @@ test('blog index, categories and articles are public analytics paths; look-alike
   for (const pathname of ['/blog', '/blog/furnace-not-heating', '/blog/category/heating', '/blog/how-to-1-2-3']) {
     const context = analyticsContext({ ...location, pathname });
     assert.ok(context, pathname);
-    assert.equal(context.page_location, 'https://apexhomesupport.com' + pathname, 'origin + pathname only: no query, hash or click ID');
+    assert.equal(context.page_location, 'https://apexhomesupport.com' + pathname + '?gclid=PRIVATE', 'origin + pathname + allowlisted ad parameter only: email and hash are dropped');
     assert.equal(context.page_referrer, '');
   }
   for (const pathname of [
@@ -79,17 +79,64 @@ test('blog index, categories and articles are public analytics paths; look-alike
   assert.equal(analyticsContext({ ...location, hostname: 'admin.apexhomesupport.com', pathname: '/blog/furnace-not-heating' }), null);
 });
 
-test('booking events from a blog page are emitted, with no query or click ID in the payload', () => {
+test('booking events from a blog page are emitted; only allowlisted ad parameters reach the payload', () => {
   const { trackEvent } = load(modulePath);
   global.window = { location: { hostname: 'apexhomesupport.com', origin: 'https://apexhomesupport.com', pathname: '/blog/furnace-not-heating', search: '?gclid=PRIVATE&utm_campaign=PRIVATE' }, dataLayer: [] };
   try {
     const props = { placement: 'public_content', initiator: 'booking_cta' };
     trackEvent('booking_click', props); trackEvent('form_start', props); trackEvent('form_submit', props);
     assert.deepEqual(window.dataLayer.map(item => item.event), ['booking_click', 'form_start', 'form_submit']);
-    assert.ok(window.dataLayer.every(item => item.form_id === 'book_now' && item.page_location === 'https://apexhomesupport.com/blog/furnace-not-heating'));
-    assert.ok(!/PRIVATE|gclid|utm_/.test(JSON.stringify(window.dataLayer)));
+    assert.ok(window.dataLayer.every(item => item.form_id === 'book_now'));
+    assert.ok(window.dataLayer.every(item => item.page_location === 'https://apexhomesupport.com/blog/furnace-not-heating?gclid=PRIVATE&utm_campaign=PRIVATE'));
     window.location.pathname = '/privacy-policy'; trackEvent('form_submit', props);
     window.location.pathname = '/blog/category'; trackEvent('form_submit', props);
     assert.equal(window.dataLayer.length, 3);
+  } finally { delete global.window; }
+});
+
+test('page_location carries ONLY the allowlisted ad parameters, re-validated; all other query data and the hash are dropped', () => {
+  const { analyticsContext } = load(modulePath);
+  const base = { hostname: 'apexhomesupport.com', origin: 'https://apexhomesupport.com', pathname: '/services/cooling', hash: '#token' };
+  const at = search => analyticsContext({ ...base, search }).page_location;
+  assert.equal(at(''), 'https://apexhomesupport.com/services/cooling');
+  assert.equal(at(undefined), 'https://apexhomesupport.com/services/cooling', 'a location without a search property is safe');
+  assert.equal(at('?gclid=Cj0KCQ_x-1&utm_source=google&utm_medium=cpc&utm_campaign=spring%20hvac&utm_term=ac%20repair&utm_content=ad_1'),
+    'https://apexhomesupport.com/services/cooling?gclid=Cj0KCQ_x-1&utm_source=google&utm_medium=cpc&utm_campaign=spring+hvac&utm_term=ac+repair&utm_content=ad_1', 'click ID first, then utm_* in a fixed order');
+  assert.equal(at('?gbraid=AB-12&wbraid=CD_34'), 'https://apexhomesupport.com/services/cooling?gbraid=AB-12&wbraid=CD_34');
+  assert.equal(at('?email=a%40b.test&phone=5165550199&token=abc&book=1&service=ac-repair&campaign=tok&q=secret'), 'https://apexhomesupport.com/services/cooling', 'non-allowlisted data never appears');
+  assert.equal(at('?gclid=ok&email=a%40b.test&campaign=tok'), 'https://apexhomesupport.com/services/cooling?gclid=ok', 'allowlisted kept, the rest dropped');
+  assert.equal(at('?gclid=has%20space&utm_source=%3Cscript%3E&utm_medium=' + 'x'.repeat(201) + '&utm_term=ün'), 'https://apexhomesupport.com/services/cooling', 'values failing validation are dropped, not rewritten');
+  assert.equal(at('?gclid=a&gclid=b'), 'https://apexhomesupport.com/services/cooling?gclid=a', 'duplicates cannot smuggle a second value');
+  const context = analyticsContext({ ...base, search: '?gclid=a' });
+  assert.equal(context.page_referrer, '', 'referrer is still blank');
+  assert.equal(context.page_path, '/services/cooling', 'page_path never carries a query');
+  assert.ok(!context.page_location.includes('#'));
+  assert.equal(analyticsContext({ ...base, pathname: '/admin/login', search: '?gclid=a' }), null, 'private routes still emit nothing');
+  assert.equal(analyticsContext({ ...base, hostname: 'admin.apexhomesupport.com', search: '?gclid=a' }), null);
+});
+
+test('analytics signal settings are unchanged by the ad-parameter change', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/features/analytics/public-analytics.tsx'), 'utf8');
+  assert.match(source, /send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false/);
+  assert.match(source, /NEXT_PUBLIC_ANALYTICS_READY !== "true"/);
+});
+
+test('form_submit carries a validated event_id; no other event can carry one', () => {
+  const { trackEvent } = load(modulePath);
+  const id = '3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b';
+  global.window = { location: { hostname: 'apexhomesupport.com', origin: 'https://apexhomesupport.com', pathname: '/contact', search: '' }, dataLayer: [] };
+  try {
+    const base = { placement: 'booking_form', initiator: 'booking_cta' };
+    trackEvent('form_submit', { ...base, event_id: id });
+    trackEvent('form_submit', { ...base, event_id: id.toUpperCase() });
+    trackEvent('form_submit', { ...base, event_id: 'not-a-uuid' });
+    trackEvent('form_submit', { ...base, event_id: 'private@example.test' });
+    trackEvent('form_submit', { ...base, event_id: 42 });
+    trackEvent('form_submit', base);
+    trackEvent('form_start', { ...base, event_id: id });
+    trackEvent('booking_click', { ...base, event_id: id });
+    trackEvent('phone_click', { placement: 'header', initiator: 'link', event_id: id });
+    assert.deepEqual(window.dataLayer.map(item => item.event_id), [id, id, null, null, null, null, null, null, null]);
+    assert.ok(!JSON.stringify(window.dataLayer).includes('private@example.test'));
   } finally { delete global.window; }
 });

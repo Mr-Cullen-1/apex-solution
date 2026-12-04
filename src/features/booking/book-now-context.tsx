@@ -6,6 +6,7 @@ import { findServiceContext, getCategoryById } from "./model";
 import { BookNowModal } from "./book-now-modal";
 import { primaryServices } from "@/content/services";
 import { trackEvent, type BookingOrigin } from "@/features/analytics/events";
+import { attributionQueryString } from "./attribution";
 
 type OpenOptions = { categoryId?: string; serviceId?: string; offer?: boolean; issue?: string; campaignToken?: string } & BookingOrigin;
 type BookNowContextValue = {
@@ -62,7 +63,8 @@ export function BookNowProvider({ children }: { children: React.ReactNode }) {
 }
 
 /** Makes old /book?service=... links (and any ?book=1 link) open the modal
- * automatically, then strips the query so back/refresh doesn't reopen it. */
+ * automatically, then strips the booking query so back/refresh doesn't reopen
+ * it (allowlisted ad parameters are kept). */
 function BookNowUrlSync({ open }: { open: (options: OpenOptions) => void }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -88,7 +90,9 @@ function BookNowUrlSync({ open }: { open: (options: OpenOptions) => void }) {
       campaignToken,
     });
 
-    router.replace(pathname, { scroll: false });
+    // Drop the booking parameters but keep the allowlisted ad parameters, so the
+    // click ID is still in the URL when the Google Ads Conversion Linker loads.
+    router.replace(pathname + attributionQueryString(searchParams.toString()), { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

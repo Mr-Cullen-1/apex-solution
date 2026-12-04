@@ -12,7 +12,7 @@ import { ActivityTimeline } from "@/components/admin/activity-timeline";
 import { AddNoteForm } from "@/components/admin/add-note-form";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { resolveSourceLabel } from "@/features/booking/model";
-import type { AttributionKey } from "@/features/booking/attribution";
+import type { StoredAttributionKey } from "@/features/booking/attribution";
 import { ReviewInvitationCard } from "@/components/admin/requests/review-invitation-card";
 import { listReviewInvitationsForRequest } from "@/features/admin/reviews/invitations-repository";
 
@@ -28,10 +28,11 @@ function formatDateTime(iso: string | null): string {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
 }
 
-const attributionRows: [AttributionKey, string][] = [
+const attributionRows: [StoredAttributionKey, string][] = [
   ["utm_source", "UTM source"], ["utm_medium", "UTM medium"], ["utm_campaign", "UTM campaign"],
   ["utm_term", "UTM term"], ["utm_content", "UTM content"],
   ["gclid", "Google click ID (gclid)"], ["gbraid", "gbraid"], ["wbraid", "wbraid"],
+  ["landing_path", "Landing page"], ["referrer_host", "Referring site"],
 ];
 
 type RequestDetailPageProps = { params: Promise<{ id: string }> };

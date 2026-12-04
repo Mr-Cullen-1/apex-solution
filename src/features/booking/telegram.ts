@@ -53,7 +53,7 @@ export type LeadForTelegram = {
   createdAt: string;
 };
 
-/** The business operates exclusively across NY/NJ/CT/MA/RI (see
+/** The business operates exclusively across NY/NJ/CT (see
  * src/content/company.ts `serviceRegion`) — all US-Eastern — so
  * America/New_York is a real, established business timezone, not an
  * invented display default. */

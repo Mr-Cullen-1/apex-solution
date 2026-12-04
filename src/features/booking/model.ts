@@ -110,6 +110,16 @@ export function createIdempotencyKey(): string {
   try { return crypto.randomUUID(); } catch { return ""; }
 }
 
+/** The ONLY condition under which the browser reports a booking conversion:
+ * HTTP 201 AND the server's own `{ ok: true, status: "received" }`. Validation
+ * errors (400), rate limits (429), not-configured (503), server errors (500),
+ * network failures and unparseable bodies all fail this test. */
+export function isReceivedSubmission(httpStatus: number, data: unknown): data is { ok: true; status: "received"; requestId: string } {
+  if (httpStatus !== 201 || !data || typeof data !== "object") return false;
+  const result = data as Record<string, unknown>;
+  return result.ok === true && result.status === "received";
+}
+
 export function normalizeBookNowPayload(value: unknown): BookNowPayload {
   const input = value && typeof value === "object" ? value as Partial<Record<keyof BookNowPayload, unknown>> : {};
   const sourcePath = text(input.sourcePath).slice(0, 200);

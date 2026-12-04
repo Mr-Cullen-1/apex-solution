@@ -4,17 +4,27 @@
  * whitelist to decide what to keep, and the server uses it again to decide
  * what to trust. The server never relies on the client having filtered.
  *
- * Privacy boundary: this data goes ONLY to the booking API -> service_requests
- * (admin + Telegram). It must never be copied into the analytics dataLayer,
- * page_location, page_referrer or any URL. See docs/BOOKING_PROTECTION.md.
+ * Privacy boundary: the stored touch (including landing_path / referrer_host)
+ * goes ONLY to the booking API -> service_requests (admin + Telegram). The one
+ * deliberate exception is `attributionQueryString`: the eight ad parameters
+ * themselves (never the stored touch, never any other query data) may be
+ * appended to the analytics `page_location` so GA4 can attribute the session.
+ * See docs/GOOGLE_ADS_CONVERSION_SETUP.md and docs/BOOKING_PROTECTION.md.
  */
 
 export const clickIdKeys = ["gclid", "gbraid", "wbraid"] as const;
 export const utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
 export const attributionKeys = [...clickIdKeys, ...utmKeys] as const;
 
+/** Where the visit started. Only ever stored together with an ad touch, never
+ * on its own: they say which page and which site sent the paid click. */
+export const contextKeys = ["landing_path", "referrer_host"] as const;
+export const storedAttributionKeys = [...attributionKeys, ...contextKeys] as const;
+
 export type AttributionKey = typeof attributionKeys[number];
-export type Attribution = Partial<Record<AttributionKey, string>>;
+export type AttributionContextKey = typeof contextKeys[number];
+export type StoredAttributionKey = AttributionKey | AttributionContextKey;
+export type Attribution = Partial<Record<StoredAttributionKey, string>>;
 
 export const ATTRIBUTION_MAX_VALUE_LENGTH = 200;
 // Google click IDs are URL-safe base64-like tokens.
@@ -25,14 +35,26 @@ const clickIdPattern = /^[A-Za-z0-9_-]+$/;
 // so stored data is either exactly what the URL carried or absent.
 const utmPattern = /^[A-Za-z0-9 _\-.~+:/|,()]+$/;
 
-const keySet: ReadonlySet<string> = new Set(attributionKeys);
+// A site pathname only: starts with "/", no query, hash, encoding or spaces.
+const landingPathPattern = /^\/(?!\/)[A-Za-z0-9/_.~-]{0,119}$/;
+// A lowercase DNS hostname as URL.hostname returns it. No port, no path.
+const referrerHostPattern = /^[a-z0-9](?:[a-z0-9.-]{0,98}[a-z0-9])?$/;
+
+const keySet: ReadonlySet<string> = new Set(storedAttributionKeys);
+const adKeySet: ReadonlySet<string> = new Set(attributionKeys);
 const clickIdSet: ReadonlySet<string> = new Set(clickIdKeys);
 
-function cleanValue(key: AttributionKey, value: unknown): string | null {
+function patternFor(key: StoredAttributionKey): RegExp {
+  if (key === "landing_path") return landingPathPattern;
+  if (key === "referrer_host") return referrerHostPattern;
+  return clickIdSet.has(key) ? clickIdPattern : utmPattern;
+}
+
+function cleanValue(key: StoredAttributionKey, value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > ATTRIBUTION_MAX_VALUE_LENGTH) return null;
-  return (clickIdSet.has(key) ? clickIdPattern : utmPattern).test(trimmed) ? trimmed : null;
+  return patternFor(key).test(trimmed) ? trimmed : null;
 }
 
 /** Strict whitelist: known keys only, own properties only, string values only,
@@ -44,9 +66,12 @@ export function normalizeAttribution(value: unknown): Attribution {
   if (!value || typeof value !== "object" || Array.isArray(value)) return result;
   for (const key of Object.keys(value)) {
     if (!keySet.has(key)) continue;
-    const cleaned = cleanValue(key as AttributionKey, (value as Record<string, unknown>)[key]);
-    if (cleaned) result[key as AttributionKey] = cleaned;
+    const cleaned = cleanValue(key as StoredAttributionKey, (value as Record<string, unknown>)[key]);
+    if (cleaned) result[key as StoredAttributionKey] = cleaned;
   }
+  // Landing page / referrer describe an ad touch; without a click ID or UTM they
+  // are just browsing data, which this feature does not collect.
+  if (!Object.keys(result).some((key) => adKeySet.has(key))) return {};
   return result;
 }
 
@@ -70,6 +95,45 @@ export function attributionFromSearch(search: string): Attribution {
   return normalizeAttribution(raw);
 }
 
+/** "?gclid=...&utm_source=..." built ONLY from the eight validated ad parameters
+ * of a query string, or "" when there are none. Every other parameter (email,
+ * tokens, ?book=, ?campaign=, anything) is dropped. Used for the analytics
+ * `page_location` and to keep the click ID in the address bar when the Book Now
+ * URL sync removes its own parameters, so the Google Ads Conversion Linker can
+ * still read it. */
+export function attributionQueryString(search: string | undefined | null): string {
+  const attribution = attributionFromSearch(search ?? "");
+  const params = new URLSearchParams();
+  for (const key of attributionKeys) {
+    const value = attribution[key];
+    if (value) params.set(key, value);
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+/** The ad-touch context stored next to the parameters: the landing pathname and
+ * the referring site's HOST only (never its path or query). A referrer on the
+ * site's own host is not a referral. Pure; pass the browser values in. */
+export function touchContext(pathname: string, referrer: string, ownHostname: string): Attribution {
+  const context: Attribution = {};
+  if (landingPathPattern.test(pathname)) context.landing_path = pathname;
+  try {
+    const url = new URL(referrer);
+    const host = url.hostname.toLowerCase();
+    if ((url.protocol === "https:" || url.protocol === "http:") && host !== ownHostname.toLowerCase() && referrerHostPattern.test(host)) context.referrer_host = host;
+  } catch {
+    // Empty or malformed referrer: none recorded.
+  }
+  return context;
+}
+
+/** Ad-touch capture is part of advertising measurement, so it follows the same
+ * readiness switch as the analytics loader (NEXT_PUBLIC_ANALYTICS_READY). */
+export function isAttributionCaptureEnabled(flag: string | undefined): boolean {
+  return flag === "true";
+}
+
 /** Decides what the session keeps after a page load. A landing URL that carries
  * any attribution parameter starts a new touch and replaces the stored one,
  * EXCEPT that a stored paid click ID is never displaced by a touch that has no
@@ -87,8 +151,9 @@ const STORAGE_KEY = "apex_attribution";
  * site data throw, and attribution must never break a page or a booking. */
 export function captureAttributionFromLocation(): void {
   try {
-    const incoming = attributionFromSearch(window.location.search);
-    if (!hasAttribution(incoming)) return;
+    const params = attributionFromSearch(window.location.search);
+    if (!hasAttribution(params)) return;
+    const incoming = normalizeAttribution({ ...params, ...touchContext(window.location.pathname, document.referrer, window.location.hostname) });
     const next = mergeAttribution(readStoredAttribution(), incoming);
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
@@ -106,8 +171,9 @@ export function readStoredAttribution(): Attribution {
 }
 
 /** One short human line for Telegram and admin, e.g.
- * "google / cpc · campaign: spring-hvac · gclid". Click-ID VALUES are never
- * included, only which kind was captured. Returns null when nothing is stored. */
+ * "google / cpc · campaign: spring-hvac · gclid · landing: /services/cooling ·
+ * via: www.google.com". Click-ID VALUES are never included, only which kind was
+ * captured. Returns null when nothing is stored. */
 export function formatAttributionSummary(value: unknown): string | null {
   const attribution = normalizeAttribution(value);
   if (!hasAttribution(attribution)) return null;
@@ -117,6 +183,8 @@ export function formatAttributionSummary(value: unknown): string | null {
     origin,
     attribution.utm_campaign ? `campaign: ${attribution.utm_campaign}` : "",
     clickIds,
+    attribution.landing_path ? `landing: ${attribution.landing_path}` : "",
+    attribution.referrer_host ? `via: ${attribution.referrer_host}` : "",
   ].filter(Boolean);
   return parts.join(" · ").slice(0, 300);
 }
