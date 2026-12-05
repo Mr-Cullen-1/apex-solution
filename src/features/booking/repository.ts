@@ -1,7 +1,7 @@
 import "server-only";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { normalizeEmail, normalizeUsPhone } from "@/features/customers/phone";
-import { hasAttribution, normalizeAttribution } from "./attribution";
+import { attributionForStorage, hasAttribution } from "./attribution";
 import { resolveOfferContext, resolveServiceRequestContext } from "./model";
 import type { BookNowPayload, ServiceRequestRow } from "./types";
 
@@ -29,6 +29,9 @@ export async function createServiceRequest(
   const context = resolveServiceRequestContext({ categoryId: payload.categoryId, serviceId: payload.serviceId });
   const offer = resolveOfferContext(payload.offer);
   const email = payload.email || null;
+  // landing_path / referrer_host are written only after the landing-context
+  // migration is confirmed applied (ATTRIBUTION_CONTEXT_STORAGE_READY=true).
+  const stored = attributionForStorage(payload.attribution, process.env.ATTRIBUTION_CONTEXT_STORAGE_READY === "true");
 
   // Campaign attribution (Phase 6) -- resolved here, server-side, from the
   // token the client sent, never trusted as-is. An unrecognized/inactive
@@ -69,7 +72,7 @@ export async function createServiceRequest(
     // Re-normalized here as well so no caller can bypass the whitelist. Always
     // sent (null when empty) so a missing migration fails every booking loudly
     // instead of silently dropping only the paid-click leads.
-    p_attribution: hasAttribution(payload.attribution) ? normalizeAttribution(payload.attribution) : null,
+    p_attribution: hasAttribution(stored) ? stored : null,
     p_idempotency_key: payload.idempotencyKey || null,
   }).abortSignal(AbortSignal.timeout(5_000));
 

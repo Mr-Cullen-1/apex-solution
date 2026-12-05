@@ -128,6 +128,23 @@ export function touchContext(pathname: string, referrer: string, ownHostname: st
   return context;
 }
 
+/** What may be written to the database. `landing_path` / `referrer_host` are
+ * stored only when `contextStorageReady` is true, i.e. once migration
+ * 20261204100000_attribution_landing_context.sql is confirmed applied: before
+ * that, the database check constraint allows only the eight ad parameters and
+ * would reject the whole booking. Off by default so deploying the code can
+ * never fail a paid-click lead. Always re-normalizes. */
+export function attributionForStorage(value: unknown, contextStorageReady: boolean): Attribution {
+  const attribution = normalizeAttribution(value);
+  if (contextStorageReady) return attribution;
+  const result: Attribution = {};
+  for (const key of attributionKeys) {
+    const kept = attribution[key];
+    if (kept) result[key] = kept;
+  }
+  return result;
+}
+
 /** Ad-touch capture is part of advertising measurement, so it follows the same
  * readiness switch as the analytics loader (NEXT_PUBLIC_ANALYTICS_READY). */
 export function isAttributionCaptureEnabled(flag: string | undefined): boolean {

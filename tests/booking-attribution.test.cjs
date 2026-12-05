@@ -255,5 +255,32 @@ test('new migration is additive: constraint only, no function or column change, 
   const sql = fs.readFileSync('supabase/migrations/' + file, 'utf8');
   assert.ok(file > '20261129100000', 'timestamp sorts after the latest existing migration');
   assert.ok(!/drop\s+(table|column|function)|create\s+(or\s+replace\s+)?function/i.test(sql), 'no destructive or function change');
-  assert.match(sql, /ROLLOUT ORDER: apply this migration BEFORE deploying/);
+  assert.match(sql, /ROLLOUT ORDER: apply this migration BEFORE setting the server environment[\s\S]*ATTRIBUTION_CONTEXT_STORAGE_READY=true/);
+});
+
+test('landing context reaches the database only when ATTRIBUTION_CONTEXT_STORAGE_READY is true, so deploying before the migration cannot fail a lead', async () => {
+  const full = { gclid: 'TEST', utm_campaign: 'x', landing_path: '/services/cooling', referrer_host: 'www.google.com' };
+  assert.deepEqual(attribution.attributionForStorage(full, false), { gclid: 'TEST', utm_campaign: 'x' });
+  assert.deepEqual(attribution.attributionForStorage(full, true), full);
+  assert.deepEqual(attribution.attributionForStorage({ gclid: 'a', evil: 'y', utm_source: '<b>', landing_path: '/x' }, true), { gclid: 'a', landing_path: '/x' }, 'whitelist still applies');
+  assert.deepEqual(attribution.attributionForStorage({ landing_path: '/x', referrer_host: 'a.test' }, true), {}, 'context alone is nothing');
+
+  const saved = process.env.ATTRIBUTION_CONTEXT_STORAGE_READY;
+  try {
+    const sent = [];
+    const client = { rpc(name, args) { sent.push(args.p_attribution); return { abortSignal: async () => ({ data: { duplicate: false, row: { id: 'row' } }, error: null }) }; } };
+    const repo = createLoader({ '@/lib/supabase/server': { getSupabaseServerClient: () => client } })('src/features/booking/repository.ts');
+    const payload = { ...normalizeBookNowPayload(valid), attribution: full };
+    for (const flag of [undefined, '', 'false', 'TRUE', '1']) {
+      if (flag === undefined) delete process.env.ATTRIBUTION_CONTEXT_STORAGE_READY; else process.env.ATTRIBUTION_CONTEXT_STORAGE_READY = flag;
+      await repo.createServiceRequest(payload);
+    }
+    assert.ok(sent.every(a => JSON.stringify(a) === JSON.stringify({ gclid: 'TEST', utm_campaign: 'x' })), 'default and any non-"true" value keep the old, constraint-safe shape');
+    process.env.ATTRIBUTION_CONTEXT_STORAGE_READY = 'true';
+    await repo.createServiceRequest(payload);
+    assert.deepEqual(sent.at(-1), full);
+    // A context-only visit never produces a database value, flag on or off.
+    await repo.createServiceRequest({ ...payload, attribution: { landing_path: '/x', referrer_host: 'a.test' } });
+    assert.equal(sent.at(-1), null);
+  } finally { if (saved === undefined) delete process.env.ATTRIBUTION_CONTEXT_STORAGE_READY; else process.env.ATTRIBUTION_CONTEXT_STORAGE_READY = saved; }
 });

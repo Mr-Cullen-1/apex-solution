@@ -14,11 +14,13 @@
 --     src/features/booking/attribution.ts); this constraint only has to allow
 --     the keys and bound the size.
 --
--- ROLLOUT ORDER: apply this migration BEFORE deploying the application change
--- that sends landing_path / referrer_host. New code against the old constraint
--- is rejected for paid-click leads (the old check allows only the eight ad
--- parameters), which fails those bookings loudly. Old code against this
--- migration keeps working.
+-- ROLLOUT ORDER: apply this migration BEFORE setting the server environment
+-- variable ATTRIBUTION_CONTEXT_STORAGE_READY=true. The application only writes
+-- landing_path / referrer_host to the database when that variable is exactly
+-- "true"; until then it stores the eight ad parameters as before, so deploying
+-- the code first is safe. Setting the variable against the old constraint would
+-- reject paid-click leads (the old check allows only the eight ad parameters).
+-- Old code against this migration keeps working.
 --
 -- Not applied to any database by the change that added this file.
 

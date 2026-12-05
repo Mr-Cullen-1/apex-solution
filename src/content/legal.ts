@@ -14,7 +14,7 @@ export const legalFacts = {
   operatorName: "Kamronbek Ergashov Zohir Ogli",
   businessName: company.name,
   /** Update when the owner approves the final text. */
-  lastUpdated: "November 30, 2026",
+  lastUpdated: "December 5, 2026",
   /** Privacy and data-request contact supplied by the owner. */
   privacyEmail: "admin@apexhomesupport.com",
   phone: contact.phone,
@@ -113,7 +113,7 @@ export const privacyPolicy: LegalDocument = {
       id: "analytics-and-cookies",
       title: "Analytics, advertising and cookies",
       blocks: [
-        p("We use Google Tag Manager and Google Analytics 4 to measure how the website is used. They receive the page address (without anything after a question mark), a general page title and a short list of actions, such as tapping a call button or starting the request form. They do not receive your name, phone number, email address or what you type into forms. Analytics may set cookies in your browser, such as _ga. We have turned off Google signals and ad personalization in our Analytics setup, we do not use remarketing or personalized advertising, and analytics are not run on private or administrative pages."),
+        p("We use Google Tag Manager and Google Analytics 4 to measure how the website is used. They receive the page address (without anything after a question mark, except advertising tags such as utm_source and gclid when you arrive from an advertisement), a general page title and a short list of actions, such as tapping a call button or starting the request form. They do not receive your name, phone number, email address or what you type into forms. Analytics may set cookies in your browser, such as _ga. We have turned off Google signals and ad personalization in our Analytics setup, we do not use remarketing or personalized advertising, and analytics are not run on private or administrative pages."),
         p("The website also uses your browser's session storage for short-lived items, such as remembering a campaign tag for your request or that you have closed a pop-up. Staff sign-in pages use cookies to keep staff logged in."),
         p("You can block or delete cookies in your browser settings, or use a browser extension that blocks analytics. The website will still work, and you can always request service by phone."),
       ],
