@@ -92,12 +92,13 @@ These are build-time variables; changing them requires a redeploy.
 - `NEXT_PUBLIC_ANALYTICS_READY=true`
 - `NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX` (the repo's GTM container; keep the real value out of the repo)
 - `NEXT_PUBLIC_GA4_ID=G-XXXXXXXXXX`
+- `ATTRIBUTION_CONTEXT_STORAGE_READY=true` (server runtime variable) **only after** migration 2 is applied; see below
 
 If `NEXT_PUBLIC_ANALYTICS_READY` is not exactly `true`, GTM does not load **and ad-touch capture is off**, so leads carry no attribution.
 
 ## Database rollout (must happen before the app deploy)
 
-Two additive migrations carry attribution:
+Two additive migrations carry attribution (plus `20261130120000_attribution_retention.sql`, which clears `attribution` after 180 days and does not conflict with them):
 
 1. `20261128100000_service_request_attribution.sql`: `service_requests.attribution jsonb`, check constraint, and a new optional `p_attribution` argument on `book_now_create_request`.
 2. `20261204100000_attribution_landing_context.sql`: widens the check constraint to allow `landing_path` and `referrer_host`.
@@ -107,7 +108,7 @@ Neither has been applied by this change, and this repository cannot tell which a
 1. Check what is applied: `npx supabase migration list --db-url "<postgres url>"` (or, in the SQL editor, `select version from supabase_migrations.schema_migrations order by 1;`). Both versions above should appear.
 2. If either is missing, apply the pending ones in order from the project root: `npx supabase db push --db-url "<postgres url>"`. URL-encode special characters in the password and keep the URL out of the repository and shell history (for example in a gitignored file you delete afterwards).
 3. Verify: `select pg_get_constraintdef(oid) from pg_constraint where conname = 'service_requests_attribution_shape';` should list `landing_path` and `referrer_host`.
-4. Only then deploy the application. **New code against an old database fails bookings** (an unknown `p_attribution` argument, or a rejected `landing_path` key on paid-click leads). Old code against the new database keeps working.
+4. The application can be deployed before or after migration 2: it writes `landing_path` / `referrer_host` to the database **only** when the server environment variable `ATTRIBUTION_CONTEXT_STORAGE_READY` is exactly `true` (default off, so a deploy cannot fail a paid-click lead). Set that variable in Vercel (runtime variable, no rebuild needed beyond a redeploy to pick it up) **only after** step 3 shows the widened constraint. Migration 1 (`p_attribution`) is still required before any deploy of this code line; it is already required by the code on `main`. Old code against the new database keeps working. Until the variable is set, the admin page and Telegram show the campaign, UTM and click-ID kind but no landing page / referring site (the browser still captures them).
 
 Rollback: the migrations are additive. To undo only the context keys, re-create `service_requests_attribution_shape` without them (existing rows containing them would then violate the constraint; clear those keys first). Prefer rolling the application back instead.
 
