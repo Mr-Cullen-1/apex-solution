@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:quo": "node --test tests/quo.test.cjs tests/quo-regressions.test.cjs"
+    "test:quo": "node --test tests/quo.test.cjs tests/quo-regressions.test.cjs tests/quo-alert.test.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.22.0",

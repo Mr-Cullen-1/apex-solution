@@ -131,3 +131,16 @@ Use a test GTM workspace/Preview first; use a real ad click only after Preview p
 - [ ] Consent behavior, if the owner chooses a consent mechanism, tested before launch.
 
 Anything in this list that is unchecked is unverified. Repository tests cover the code paths (`tests/analytics.test.cjs`, `tests/booking-attribution.test.cjs`, `tests/ads-conversion.test.cjs`), not GTM, GA4 or Google Ads.
+
+## What counts as a lead (decision of 2026-12-05)
+
+A lead is a submitted booking form or a real phone call. Visiting a page or tapping a phone link is not a lead.
+
+| Conversion action | Role | Why |
+| --- | --- | --- |
+| Booking form submit (GTM `form_submit`) | Primary | Fires only on a successful submission |
+| Calls from ads, 60 s or longer | Primary | Real conversation; needs the "Interactive phone numbers" terms accepted so Google forwarding numbers and call reporting work |
+| Phone click (GTM `phone_click`) | Secondary | A tap on a `tel:` link on the site; observation only |
+| Page load of `/contact` (old rule, ctId 7923611452) | Secondary | Counted every visitor to /contact as a lead |
+
+Notes: a tap on the phone number inside the ad itself is billed as a click but is not a conversion unless the call lasts 60 s or more. The business number rings the real phone; the Quo webhook (see `QUO_CALL_TRACKING.md`) is the system of record for calls.

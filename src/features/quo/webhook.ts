@@ -27,6 +27,8 @@ export async function handleWebhook(request: Request, deps: {
   scope: Scope; key: string;
   persist: (event: CallEvent) => Promise<PersistResult>;
   log: (code: string) => void;
+  /** Optional advisory hook after a call is durably stored; must not throw. */
+  notify?: (event: CallEvent, status: PersistResult) => Promise<void>;
 }): Promise<Response> {
   let event: ReturnType<typeof parseWebhook>;
   try {
@@ -46,8 +48,10 @@ export async function handleWebhook(request: Request, deps: {
     return Response.json({ ok: true, status: "ignored" });
   }
   try {
-    const status = await deps.persist({ ...event, source: "webhook", deliveryId: request.headers.get("webhook-id")! });
+    const stored = { ...event, source: "webhook" as const, deliveryId: request.headers.get("webhook-id")! };
+    const status = await deps.persist(stored);
     deps.log(status);
+    if (deps.notify) { try { await deps.notify(stored, status); } catch { deps.log("notify_failed"); } }
     return Response.json({ ok: true, status });
   } catch {
     // Never log provider, database, or transport error messages (may contain PII).

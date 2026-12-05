@@ -165,3 +165,20 @@ The pre-existing uncommitted Sprint 2 files remain local, including its original
 No Quo credentials, webhook subscription, hosted migration, scheduler or activation flag was changed. Current account discovery still does not establish an isolated Apex staging deployment/database. The existing 21 Quo unit/SQL tests passed again, and all three real PostgreSQL concurrency checks passed with 12 independent local connections (including observed lock contention). This supersedes only local test evidence; historical provider GET results do not prove new delivery or real answered/missed call handling.
 
 Staging handoff: verify separate database and destination URL first; apply the two Quo migrations; securely configure organization/number allowlist, whsec signing key and independent reconciliation secret. Register a staging-only subscription for the documented answered/completed/missed events only after that environment is available. Then test answered and missed calls, duplicate/out-of-order delivery, interrupted runId recovery and compare provider events to persisted facts. Keep production tracking disabled. Real calls, webhook delivery and hosted RLS remain BLOCKED/NOT VERIFIED.
+
+## Telegram call alerts and admin Calls page (2026-12-05)
+
+- `src/features/quo/alert.ts`: after the webhook has durably stored a call and only when the result is `processed` (first observation), one plain-text Telegram message is sent through the existing booking bot (`TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`). Only final events alert: `call.completed` (answered or not) and `call.missed`; `call.answered` is intermediate and never alerts. A Telegram failure never fails the webhook (no Quo retry storm). Reconciliation never alerts, so backfills do not spam the group.
+- `/admin/calls`: latest 100 stored inbound calls (time ET, caller number, result, duration, voicemail). Reads `quo_calls` through the server client; shows a clear message if the migrations are not applied.
+- A call to the shared business number carries no ad attribution. Neither the alert nor the page claims one.
+- Tests: `tests/quo-alert.test.cjs` (part of `npm run test:quo`).
+
+### Activation checklist (what is still missing in production on 2026-12-05)
+
+Verified read-only on 2026-12-05: the Quo API key, `QUO_ORG_ID` and `QUO_PHONE_NUMBER_ID` in `.env.local` work (the call list for the number returns calls, the latest on 2026-11-13). Production `POST /api/webhooks/quo` answers `503 not_configured`, so no call is stored. To activate:
+
+1. Confirm the Quo migrations `20261120064501` and `20261120104159` exist in the production database (apply with `supabase db push`, only these two if missing).
+2. Vercel production env: `QUO_CALL_TRACKING_ENABLED=true`, `QUO_API_KEY`, `QUO_ORG_ID`, `QUO_PHONE_NUMBER_ID`, `QUO_WEBHOOK_KEY` (the `whsec_...` secret shown when the webhook is created), `QUO_RECONCILE_SECRET` (random, 32+ characters). Redeploy.
+3. In Quo, create one webhook to `https://apexhomesupport.com/api/webhooks/quo` for `call.answered`, `call.completed`, `call.missed` on the Apex number, copy its signing secret into `QUO_WEBHOOK_KEY`.
+4. Verify with one real test call: Telegram alert arrives and the call appears under `/admin/calls`.
+5. Optionally schedule `POST /api/internal/quo/reconcile` (see above) to repair missed deliveries.
