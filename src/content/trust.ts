@@ -18,7 +18,7 @@ export const availability = {
   // Distinguishes online-form availability from live phone-line hours — do not
   // claim 24/7 phone support, only 24/7 Book Now form availability.
   bookOnlineLabel: "Book Online 24/7",
-  phoneHoursLabel: "Phone Hours: 9 AM – Midnight",
+  phoneHoursLabel: "Phone Hours: Mon–Sat, 8 AM – 8 PM ET",
 } as const;
 
 // Plumbing and Electrical are no longer marketed services — the old "Independently

@@ -15,6 +15,8 @@ export const legalFacts = {
   businessName: company.name,
   /** Update when the owner approves the final text. */
   lastUpdated: "November 30, 2026",
+  /** Privacy and data-request contact supplied by the owner. */
+  privacyEmail: "admin@apexhomesupport.com",
   phone: contact.phone,
   phoneHref: contact.phoneHref,
   hours: contact.hours,
@@ -46,7 +48,7 @@ export const privacyPolicy: LegalDocument = {
       blocks: [
         p(who),
         p(`Apex connects homeowners and businesses with independent appliance, heating, cooling and water-heater professionals in select areas of ${legalFacts.regions}. We coordinate your request and our technicians or independent professionals carry out the work.`),
-        p(`You can reach us about privacy at ${legalFacts.phone} (${legalFacts.hours}).`),
+        p(`You can reach us about privacy by email at ${legalFacts.privacyEmail} or by phone at ${legalFacts.phone} (${legalFacts.hours}).`),
       ],
     },
     {
@@ -60,7 +62,7 @@ export const privacyPolicy: LegalDocument = {
           "Reviews: your name, the review you write, any photos you add, and your permission to publish them.",
           "Chat assistant: the messages you type into the chat on this website.",
           "Website use: pages viewed, the device and browser used, and similar usage data collected by analytics tools.",
-          "Ad information: if you arrive from an advertisement, the campaign tags and ad click identifier in the link (for example utm_source or gclid). We save them with your request so we know which ad led to it.",
+          "Ad information: if you arrive from an advertisement, the campaign tags and ad click identifier in the link (for example utm_source or gclid). We save them with your request so we know which ad led to it, and we delete them automatically 180 days after the request is made.",
           "Spam protection: to limit abuse of the request form, we store a scrambled (hashed) form of your IP address and phone number. The original IP address is not stored for this purpose.",
         ),
       ],
@@ -74,7 +76,7 @@ export const privacyPolicy: LegalDocument = {
           "To call, text or email you about your request, including appointment details and follow-up.",
           "To keep records of calls and requests and to resolve disputes.",
           "To publish reviews you have given permission to share.",
-          "To understand how the website is used and which advertising brings service requests.",
+          "To understand how the website is used and which advertising brings service requests. We may tell Google Ads that a request from an ad click led to a booking; that report uses the ad click identifier and the time, and does not include your name, phone number or email address.",
           "To prevent spam, fraud and misuse, and to meet legal obligations.",
         ),
       ],
@@ -111,7 +113,7 @@ export const privacyPolicy: LegalDocument = {
       id: "analytics-and-cookies",
       title: "Analytics, advertising and cookies",
       blocks: [
-        p("We use Google Tag Manager and Google Analytics 4 to measure how the website is used. These tools may set cookies or similar identifiers in your browser. We have turned off Google signals and ad personalization in our Analytics setup, and analytics are not run on private or administrative pages."),
+        p("We use Google Tag Manager and Google Analytics 4 to measure how the website is used. They receive the page address (without anything after a question mark), a general page title and a short list of actions, such as tapping a call button or starting the request form. They do not receive your name, phone number, email address or what you type into forms. Analytics may set cookies in your browser, such as _ga. We have turned off Google signals and ad personalization in our Analytics setup, we do not use remarketing or personalized advertising, and analytics are not run on private or administrative pages."),
         p("The website also uses your browser's session storage for short-lived items, such as remembering a campaign tag for your request or that you have closed a pop-up. Staff sign-in pages use cookies to keep staff logged in."),
         p("You can block or delete cookies in your browser settings, or use a browser extension that blocks analytics. The website will still work, and you can always request service by phone."),
       ],
@@ -120,14 +122,25 @@ export const privacyPolicy: LegalDocument = {
       id: "retention",
       title: "How long we keep information",
       blocks: [
-        p("We keep information for as long as we need it to handle your request, keep business and tax records, resolve disputes and comply with the law. After that we delete it or remove the details that identify you. Call recordings are kept only as long as needed for the purposes above."),
+        p("We keep information only as long as we need it, and no longer than these periods:"),
+        ul(
+          "Ad click identifiers and campaign tags saved with a service request: 180 days, deleted automatically.",
+          "Service requests: 180 days.",
+          "Call records and call recordings: 180 days.",
+          "Customer reviews: 180 days.",
+          "Customer emails and correspondence: 180 days.",
+          "Internal notices about requests, such as Telegram and email notifications: 180 days.",
+          "Website analytics data in Google Analytics: 14 months.",
+          "Spam-protection keys: kept only briefly, then deleted automatically.",
+        ),
+        p("After these periods we delete the information or remove the details that identify you. We may keep records that the law requires us to keep, such as tax and accounting records, for longer. You can ask us to delete your information at any time, as described below."),
       ],
     },
     {
       id: "your-choices",
       title: "Your choices and rights",
       blocks: [
-        p("You can ask us to tell you what information we hold about you, correct it, or delete it. Depending on the state where you live, you may have additional rights under state privacy laws, such as the right to opt out of certain uses of personal information. To make a request, call us at the number above. We may need to confirm who you are before we act, and we will respond within the time the law requires."),
+        p("You can ask us to tell you what information we hold about you, correct it, or delete it. Depending on the state where you live, you may have additional rights under state privacy laws, such as the right to opt out of certain uses of personal information. To make a request, email us at the address above or call us at the number above. We may need to confirm who you are before we act, and we will respond within the time the law requires."),
         p("You will not be treated differently for using these rights."),
       ],
     },

@@ -23,7 +23,8 @@ test('legal pages are real, indexable documents with own canonicals', () => {
 
 test('legal copy does not invent business facts that were not supplied', () => {
   const { privacyPolicy, termsOfService } = load('src/content/legal.ts');
-  const text = JSON.stringify([privacyPolicy, termsOfService]);
+  // The owner supplied exactly one address (the privacy contact). Any other address would be invented.
+  const text = JSON.stringify([privacyPolicy, termsOfService]).split('admin@apexhomesupport.com').join('');
   assert.doesNotMatch(text, /binding arbitration|we never sell|we do not sell|governing law|@[a-z0-9-]+\.(com|net)/i);
   for (const doc of [privacyPolicy, termsOfService]) {
     const ids = doc.sections.map((section) => section.id);
