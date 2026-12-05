@@ -1,4 +1,5 @@
 import { primaryServices } from "@/content/services";
+import { attributionQueryString } from "@/features/booking/attribution";
 
 export const placements = [
   "header", "header_menu", "header_mobile", "footer", "mobile_dock",
@@ -15,7 +16,8 @@ type LinkContext = { placement: Placement; initiator: "link" };
 type Events = {
   booking_click: ServiceContext & BookingOrigin;
   form_start: ServiceContext & BookingOrigin;
-  form_submit: ServiceContext & BookingOrigin;
+  /** `event_id` is the form's one-per-open random UUID: the dedupe/transaction id for Ads and GA4. */
+  form_submit: ServiceContext & BookingOrigin & { event_id?: string };
   phone_click: LinkContext;
   contact_click: LinkContext & { contact_method: "contact_page" | "email" | "sms" };
   service_select: ServiceContext & { placement: Placement; initiator: "link" | "picker" };
@@ -60,12 +62,17 @@ export function isPublicAnalyticsLocation() {
     && isPublicPath(window.location.pathname);
 }
 
-/** Never use document URL/title/referrer: all can contain customer/private data. */
-export function analyticsContext(location: Pick<Location, "hostname" | "origin" | "pathname">) {
+const eventIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Never use document URL/title/referrer: all can contain customer/private data.
+ * The one query data allowed into `page_location` is the eight allowlisted ad
+ * parameters (gclid/gbraid/wbraid/utm_*), re-validated, so GA4 can attribute the
+ * session to the ad click. Everything else in the query and the hash is dropped. */
+export function analyticsContext(location: Pick<Location, "hostname" | "origin" | "pathname" | "search">) {
   if (location.hostname.toLowerCase().startsWith("admin.") || !isPublicPath(location.pathname)) return null;
   return {
     analytics_allowed: true,
-    page_location: location.origin + location.pathname,
+    page_location: location.origin + location.pathname + attributionQueryString(location.search),
     page_referrer: "",
     page_path: location.pathname,
     page_title: "Apex Home Services",
@@ -89,6 +96,8 @@ export function trackEvent<E extends keyof Events>(event: E, params: Events[E]):
     const method = "contact_method" in params ? params.contact_method : undefined;
     if (event === "contact_click" && !["contact_page", "email", "sms"].includes(method ?? "")) return;
     if (event === "service_select" && !category) return;
+    const eventId = event === "form_submit" && "event_id" in params && typeof params.event_id === "string" && eventIdPattern.test(params.event_id)
+      ? params.event_id.toLowerCase() : null;
     const payload = {
       ...analyticsContext(window.location),
       event,
@@ -96,6 +105,7 @@ export function trackEvent<E extends keyof Events>(event: E, params: Events[E]):
       initiator: params.initiator,
       page_path: window.location.pathname,
       form_id: booking ? "book_now" : null,
+      event_id: eventId,
       category_id: category?.id ?? null,
       service_id: service?.id ?? null,
       contact_method: event === "phone_click" ? "phone" : event === "contact_click" ? method : null,

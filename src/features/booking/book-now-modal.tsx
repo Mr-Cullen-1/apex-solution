@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CloseIcon } from "@/components/ui/icons";
 import { primaryServices } from "@/content/services";
 import { contact } from "@/content/company";
-import { createBookNowDraft, createIdempotencyKey, normalizeBookNowPayload, resolveBookingContext, validateBookNowPayload } from "./model";
+import { createBookNowDraft, createIdempotencyKey, isReceivedSubmission, normalizeBookNowPayload, resolveBookingContext, validateBookNowPayload } from "./model";
 import type { BookNowDraft, BookNowErrors, SubmissionResult } from "./types";
 import { trackEvent, type BookingOrigin } from "@/features/analytics/events";
 import { readStoredAttribution } from "./attribution";
@@ -127,9 +127,12 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
     try {
       const response = await fetch("/api/book-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, [HONEYPOT_FIELD]: honeypotRef.current?.value ?? "", [ELAPSED_FIELD]: Date.now() - openedAt }) });
       const data = await response.json() as SubmissionResult;
-      if (response.status === 201 && data?.ok === true && data.status === "received" && !analyticsSubmittedRef.current) {
+      // Conversion fires only for a confirmed server success, once per open form.
+      // event_id is that form's idempotency key: a retry reuses it, so Ads/GA4 can
+      // dedupe even if the event were ever sent twice.
+      if (isReceivedSubmission(response.status, data) && !analyticsSubmittedRef.current) {
         analyticsSubmittedRef.current = true;
-        trackEvent("form_submit", { ...analyticsOrigin, category_id: selectedCategory?.id, service_id: selectedService?.id });
+        trackEvent("form_submit", { ...analyticsOrigin, category_id: selectedCategory?.id, service_id: selectedService?.id, event_id: idempotencyKey });
       }
       if (data.status === "invalid") {
         focusErrorsRef.current = true;

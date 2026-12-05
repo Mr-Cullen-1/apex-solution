@@ -56,12 +56,13 @@ test('a new touch replaces the stored one, but never drops a stored paid click I
   assert.deepEqual(attribution.mergeAttribution({ utm_source: 'a' }, { utm_source: 'b' }), { utm_source: 'b' });
 });
 
-function fakeWindow(search, { throwing = false } = {}) {
+function fakeWindow(search, { throwing = false, pathname = '/services/cooling', hostname = 'apexhomesupport.com', referrer = '' } = {}) {
   const store = new Map();
   const sessionStorage = throwing
     ? { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }
     : { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
-  global.window = { location: { search }, sessionStorage };
+  global.window = { location: { search, pathname, hostname }, sessionStorage };
+  global.document = { referrer };
   return store;
 }
 
@@ -69,11 +70,11 @@ test('sessionStorage capture persists across page loads and survives blocked sto
   try {
     const store = fakeWindow('?gclid=TEST&utm_campaign=x&private=1');
     attribution.captureAttributionFromLocation();
-    assert.deepEqual(JSON.parse(store.get('apex_attribution')), { gclid: 'TEST', utm_campaign: 'x' });
+    assert.deepEqual(JSON.parse(store.get('apex_attribution')), { gclid: 'TEST', utm_campaign: 'x', landing_path: '/services/cooling' });
     global.window.location.search = '';
     attribution.captureAttributionFromLocation();
-    assert.deepEqual(attribution.readStoredAttribution(), { gclid: 'TEST', utm_campaign: 'x' });
-    store.set('apex_attribution', JSON.stringify({ gclid: 'TEST', evil: '<x>', utm_term: '<x>' }));
+    assert.deepEqual(attribution.readStoredAttribution(), { gclid: 'TEST', utm_campaign: 'x', landing_path: '/services/cooling' });
+    store.set('apex_attribution', JSON.stringify({ gclid: 'TEST', evil: '<x>', utm_term: '<x>', landing_path: '/a?b=1', referrer_host: 'Bad Host/x' }));
     assert.deepEqual(attribution.readStoredAttribution(), { gclid: 'TEST' }, 'tampered storage is re-filtered');
     store.set('apex_attribution', '{not json');
     assert.deepEqual(attribution.readStoredAttribution(), {});
@@ -81,7 +82,7 @@ test('sessionStorage capture persists across page loads and survives blocked sto
     fakeWindow('?gclid=TEST', { throwing: true });
     assert.doesNotThrow(() => attribution.captureAttributionFromLocation());
     assert.deepEqual(attribution.readStoredAttribution(), {});
-  } finally { delete global.window; }
+  } finally { delete global.window; delete global.document; }
 });
 
 test('summary line names the source but never prints click ID values', () => {
@@ -130,7 +131,7 @@ test('migration persists attribution in the request row, locally (PGlite, no hos
     await db.exec('create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text);');
     // PGlite ships without pgcrypto; gen_random_uuid() is built in to PostgreSQL 13+.
     const chain = ['20260911140000_create_reviews', '20260912100000_create_service_requests', '20260913100000_add_service_request_email_delivery', '20260913110000_create_admin_users', '20260914100000_admin_management', '20260914110000_customers', '20260914120000_customer_activity_events', '20260914130000_service_requests_crm_fields', '20260916100000_fix_book_now_email_status_cast', '20260918100000_service_request_number_and_source', '20260918120000_campaign_links'];
-    const later = ['_service_request_attribution.sql', '_booking_idempotency.sql'].map(suffix => fs.readdirSync('supabase/migrations').find(file => file.endsWith(suffix)));
+    const later = ['_service_request_attribution.sql', '_booking_idempotency.sql', '_attribution_landing_context.sql'].map(suffix => fs.readdirSync('supabase/migrations').find(file => file.endsWith(suffix)));
     assert.ok(later.every(Boolean), 'attribution or idempotency migration missing');
     for (const file of [...chain.map(name => name + '.sql'), ...later]) {
       await db.exec(fs.readFileSync('supabase/migrations/' + file, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
@@ -153,7 +154,10 @@ test('migration persists attribution in the request row, locally (PGlite, no hos
     assert.equal((await create('5165550104', '[1,2]')).attribution, null, 'non-object stored as null');
     assert.equal((await create('5165550105', null, { withAttributionArg: false })).attribution, null, 'existing callers without the argument still work');
 
+    const withContext = await create('5165550108', JSON.stringify({ gclid: 'TEST', landing_path: '/services/cooling', referrer_host: 'www.google.com' }));
+    assert.deepEqual(withContext.attribution, { gclid: 'TEST', landing_path: '/services/cooling', referrer_host: 'www.google.com' }, 'landing_path and referrer_host are accepted by the widened constraint');
     await assert.rejects(create('5165550106', JSON.stringify({ gclid: 'TEST', unknown_key: 'x' })), /service_requests_attribution_shape/);
+    await assert.rejects(create('5165550109', JSON.stringify({ gclid: 'TEST', landing_path: '/x', page_url: 'https://x.test/?email=a' })), /service_requests_attribution_shape/);
     await assert.rejects(create('5165550107', JSON.stringify({ utm_term: 'x'.repeat(4100) })), /service_requests_attribution_shape/);
     assert.equal((await db.query("select count(*)::int as n from public.service_requests where phone in ('5165550106','5165550107')")).rows[0].n, 0, 'rejected attribution leaves no row');
 
@@ -169,4 +173,87 @@ test('Google Ads final URLs must not use /l/: the redirect route drops the query
   assert.match(route, /destination\.search = ""/);
   assert.ok(!/gclid|utm_/.test(route), 'campaign-link route was not modified to carry ad parameters');
   assert.match(fs.readFileSync('src/features/booking/attribution-capture.tsx', 'utf8'), /must point at the real page[\s\S]*never at \/l\/<token>/);
+});
+
+test('landing_path and referrer_host are validated, bounded, and only kept with an ad touch', () => {
+  const ok = { gclid: 'G1', landing_path: '/services/cooling', referrer_host: 'www.google.com' };
+  assert.deepEqual(attribution.normalizeAttribution(ok), ok);
+  assert.deepEqual(attribution.normalizeAttribution({ landing_path: '/services/cooling', referrer_host: 'www.google.com' }), {}, 'context alone is not attribution');
+  assert.deepEqual(attribution.normalizeAttribution({ gclid: 'G1', landing_path: '/a?b=1', referrer_host: 'www.google.com/path' }), { gclid: 'G1' }, 'query/path smuggling is dropped');
+  for (const landing_path of ['services', '//evil.test', '/a b', '/a#h', '/a%2e', '/ü', '/<x>', '/' + 'a'.repeat(120), '']) {
+    assert.equal(attribution.normalizeAttribution({ gclid: 'G1', landing_path }).landing_path, undefined, JSON.stringify(landing_path));
+  }
+  assert.equal(attribution.normalizeAttribution({ gclid: 'G1', landing_path: '/' }).landing_path, '/');
+  assert.equal(attribution.normalizeAttribution({ gclid: 'G1', landing_path: '/' + 'a'.repeat(119) }).landing_path.length, 120);
+  for (const referrer_host of ['WWW.Google.com', 'a b', 'x.test:8080', 'x.test/', '-x.test', 'x.test-', 'ü.test', '<x>', 'a'.repeat(101)]) {
+    assert.equal(attribution.normalizeAttribution({ gclid: 'G1', referrer_host }).referrer_host, undefined, JSON.stringify(referrer_host));
+  }
+  assert.equal(normalizeBookNowPayload({ ...valid, attribution: ok }).attribution.referrer_host, 'www.google.com', 'server payload whitelist carries the new keys');
+  assert.deepEqual(normalizeBookNowPayload({ ...valid, attribution: { landing_path: '/x' } }).attribution, {});
+});
+
+test('touchContext records the landing pathname and only the referrer HOST, never the referrer path or query', () => {
+  const t = attribution.touchContext;
+  assert.deepEqual(t('/services/cooling', 'https://www.google.com/search?q=hvac+near+me&email=a@b.test', 'apexhomesupport.com'), { landing_path: '/services/cooling', referrer_host: 'www.google.com' });
+  assert.deepEqual(t('/', 'https://WWW.Google.com/', 'apexhomesupport.com'), { landing_path: '/', referrer_host: 'www.google.com' });
+  assert.deepEqual(t('/services/cooling', '', 'apexhomesupport.com'), { landing_path: '/services/cooling' }, 'no referrer: none recorded');
+  assert.deepEqual(t('/services/cooling', 'https://apexhomesupport.com/blog', 'apexhomesupport.com'), { landing_path: '/services/cooling' }, 'own site is not a referral');
+  assert.deepEqual(t('/services/cooling', 'not a url', 'apexhomesupport.com'), { landing_path: '/services/cooling' });
+  assert.deepEqual(t('/services/cooling', 'android-app://com.google.android.googlequicksearchbox', 'apexhomesupport.com'), { landing_path: '/services/cooling' }, 'non-web schemes ignored');
+  assert.deepEqual(t('/x?y=1', 'https://x.test', 'apexhomesupport.com'), { referrer_host: 'x.test' }, 'a pathname containing a query is rejected');
+});
+
+test('capture stores the touch context with an ad touch only, and keeps it with the first click ID', () => {
+  try {
+    let store = fakeWindow('?gclid=TEST&utm_source=google&email=a%40b.test', { referrer: 'https://www.google.com/search?q=secret' });
+    attribution.captureAttributionFromLocation();
+    assert.deepEqual(JSON.parse(store.get('apex_attribution')), { gclid: 'TEST', utm_source: 'google', landing_path: '/services/cooling', referrer_host: 'www.google.com' });
+    assert.ok(!store.get('apex_attribution').includes('secret') && !store.get('apex_attribution').includes('a@b'));
+
+    // A later utm-only visit does not displace the click ID, nor its landing page.
+    global.window.location.pathname = '/blog'; global.document.referrer = '';
+    global.window.location.search = '?utm_source=newsletter';
+    attribution.captureAttributionFromLocation();
+    assert.equal(attribution.readStoredAttribution().gclid, 'TEST');
+    assert.equal(attribution.readStoredAttribution().landing_path, '/services/cooling');
+
+    // A visit with no ad parameters at all records nothing, not even a referrer.
+    store = fakeWindow('', { referrer: 'https://www.google.com/' });
+    attribution.captureAttributionFromLocation();
+    assert.equal(store.size, 0, 'organic visits are not stored');
+  } finally { delete global.window; delete global.document; }
+});
+
+test('capture is gated by NEXT_PUBLIC_ANALYTICS_READY, read literally so Next inlines it', () => {
+  assert.equal(attribution.isAttributionCaptureEnabled('true'), true);
+  for (const flag of [undefined, '', 'false', 'TRUE', '1', 'yes', ' true']) assert.equal(attribution.isAttributionCaptureEnabled(flag), false, String(flag));
+  const component = fs.readFileSync('src/features/booking/attribution-capture.tsx', 'utf8');
+  assert.match(component, /isAttributionCaptureEnabled\(process\.env\.NEXT_PUBLIC_ANALYTICS_READY\)/);
+  assert.ok(component.indexOf('isAttributionCaptureEnabled(process') < component.indexOf('captureAttributionFromLocation();'), 'gate precedes capture');
+  assert.match(component, /^"use client";/);
+});
+
+test('attributionQueryString keeps only the eight ad parameters, in a fixed order', () => {
+  const q = attribution.attributionQueryString;
+  assert.equal(q('?utm_source=google&gclid=G1&book=1&email=a%40b.test'), '?gclid=G1&utm_source=google');
+  assert.equal(q('?book=1&service=x&campaign=tok'), '');
+  assert.equal(q(''), ''); assert.equal(q(undefined), ''); assert.equal(q(null), '');
+  assert.equal(q('?gclid=<x>'), '');
+});
+
+test('summary line adds landing page and referring site after the campaign, still without click ID values', () => {
+  const line = attribution.formatAttributionSummary({ gclid: 'SECRET_CLICK_ID', utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'spring', landing_path: '/services/cooling', referrer_host: 'www.google.com' });
+  assert.equal(line, 'google / cpc · campaign: spring · gclid · landing: /services/cooling · via: www.google.com');
+  assert.ok(!line.includes('SECRET'));
+  assert.equal(attribution.formatAttributionSummary({ landing_path: '/services/cooling' }), null);
+  const message = formatLeadMessage({ ...lead, attributionLine: line });
+  assert.match(message, /📣 Campaign:\ngoogle \/ cpc · campaign: spring · gclid · landing: \/services\/cooling · via: www\.google\.com\n/);
+});
+
+test('new migration is additive: constraint only, no function or column change, documented rollout order', () => {
+  const file = fs.readdirSync('supabase/migrations').find(name => name.endsWith('_attribution_landing_context.sql'));
+  const sql = fs.readFileSync('supabase/migrations/' + file, 'utf8');
+  assert.ok(file > '20261129100000', 'timestamp sorts after the latest existing migration');
+  assert.ok(!/drop\s+(table|column|function)|create\s+(or\s+replace\s+)?function/i.test(sql), 'no destructive or function change');
+  assert.match(sql, /ROLLOUT ORDER: apply this migration BEFORE deploying/);
 });
