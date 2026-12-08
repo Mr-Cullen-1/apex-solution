@@ -23,10 +23,10 @@ test('published legal pages carry no draft or under-review wording and state the
 });
 
 test('business hours are stated once and match the owner-supplied hours everywhere they appear', () => {
-  assert.equal(contact.hours, 'Monday-Saturday, 8 AM-8 PM Eastern Time');
+  assert.equal(contact.hours, 'Monday-Friday, 9 AM-6 PM Eastern Time');
   const trust = fs.readFileSync('src/content/trust.ts', 'utf8');
-  assert.doesNotMatch(trust, /Midnight|9 AM/, 'no stale or conflicting phone-hours claim');
-  assert.match(trust, /Mon–Sat, 8 AM – 8 PM ET/);
+  assert.doesNotMatch(trust, /Midnight|Mon–Sat|8 AM/, 'no stale or conflicting phone-hours claim');
+  assert.match(trust, /Mon–Fri, 9 AM – 6 PM ET/);
 });
 
 test('the homepage results section never renders stand-in photos or waiting labels', () => {

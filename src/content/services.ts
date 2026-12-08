@@ -87,6 +87,73 @@ const boilerRepair = service({
   brandGroupIds: ["hvac"], mediaId: "realHeatingUnitAlt", seo: { title: "Boiler Repair Services", description: "Explore boiler repair service from Apex Home Services, including common boiler heating concerns and what a service visit may involve." }, status: "published",
 });
 
+// Appliance landing pages. Each one matches an ad group in the Google Ads keyword structure
+// (docs/ADS_KEYWORD_STRUCTURE.md). Copy sticks to supplied facts: equipment catalog from
+// appliance-repair.ts, the client-approved service-call terms, and no promise of timing,
+// credentials, manufacturer authorization or warranty.
+const applianceServiceCallFaq = {
+  question: "How much does a service call cost?",
+  answer: "Service calls start at $89, depending on your location. The diagnostic fee is credited toward the repair if you proceed with the repair the same day.",
+} as const;
+const applianceBrandFaq = {
+  question: "Does the brand list mean factory-authorized service?",
+  answer: "No. Brands We Service means Apex works on the listed brands; it does not claim manufacturer authorization, certification, dealership, partnership, or warranty authorization.",
+} as const;
+const applianceWarrantyFaq = {
+  question: "My appliance is still under the manufacturer's warranty. Can Apex fix it?",
+  answer: "If the appliance is still under the manufacturer's warranty, contact the manufacturer first so the repair is covered. Apex technicians handle out-of-warranty repairs.",
+} as const;
+
+const refrigeratorRepair = service({
+  id: "refrigerator-repair", name: "Refrigerator & Freezer Repair", slug: "refrigerator-repair", href: "/services/appliance-repair/refrigerator-repair", shortDescription: "Inspection and repair options for refrigerators, freezers, ice makers and wine coolers.",
+  summary: "When a refrigerator or freezer is not cooling, is leaking, or has stopped making ice, an inspection can help clarify what the appliance needs.",
+  description: "Refrigerator and freezer service begins with the symptoms you have noticed and a review of the relevant parts of the appliance, including ice makers and wine or beverage coolers.",
+  signs: ["The refrigerator or freezer is not as cold as it should be", "Water is leaking inside or underneath the appliance", "The ice maker has stopped making ice"],
+  overview: ["When requesting refrigerator or freezer repair, say which compartment is affected, when the change began, and whether it is constant or comes and goes. Mention leaks, unusual sounds, frost buildup or an ice maker that has stopped, and note whether the unit is freestanding or built in. Those details help prepare for an inspection; they do not establish a diagnosis.", "Share the brand and model if you can find them, along with your ZIP code. The team confirms support for the specific appliance and location, then explains the findings and any repair options before approved work begins."],
+  relatedServiceIds: ["appliance-repair", "washer-dryer-repair", "dishwasher-repair"], problems: [], faqs: [visitFaq, applianceServiceCallFaq, applianceWarrantyFaq, applianceBrandFaq],
+  brandGroupIds: ["appliances", "premium-appliances"], mediaId: "realApplianceFridgeApex", seo: { title: "Refrigerator and Freezer Repair", description: "Request refrigerator, freezer, ice maker or wine cooler repair from Apex Home Services. Service calls start at $89 depending on location; ZIP availability is confirmed." }, status: "published",
+});
+
+const washerDryerRepair = service({
+  id: "washer-dryer-repair", name: "Washer & Dryer Repair", slug: "washer-dryer-repair", href: "/services/appliance-repair/washer-dryer-repair", shortDescription: "Inspection and repair options for gas and electric washers and dryers.",
+  summary: "When a washer will not drain or spin, or a dryer is not heating, an inspection can help clarify what the machine needs.",
+  description: "Washer and dryer service begins with what the machine is doing and a review of the relevant components, for front-load and top-load washers and for gas and electric dryers.",
+  signs: ["The washer does not drain or does not spin", "The dryer runs but does not heat", "Water is leaking, or the machine is making a new noise"],
+  overview: ["For a washer or dryer request, describe what happens during the cycle: whether the washer fills, drains or spins, or whether the dryer turns but stays cold. Say whether the machine is gas or electric, front-load or top-load, and when the problem began. This is useful preparation for an inspection, not a remote diagnosis.", "Include the brand and model if available and your ZIP code. The team confirms support for the specific machine and location, then explains the findings and repair options before approved work begins."],
+  relatedServiceIds: ["appliance-repair", "refrigerator-repair", "dishwasher-repair"], problems: [], faqs: [visitFaq, applianceServiceCallFaq, applianceWarrantyFaq, applianceBrandFaq],
+  brandGroupIds: ["appliances", "premium-appliances"], mediaId: "realApplianceGeneric", seo: { title: "Washer and Dryer Repair", description: "Request washer or dryer repair from Apex Home Services for gas and electric machines. Service calls start at $89 depending on location; ZIP availability is confirmed." }, status: "published",
+});
+
+const dishwasherRepair = service({
+  id: "dishwasher-repair", name: "Dishwasher Repair", slug: "dishwasher-repair", href: "/services/appliance-repair/dishwasher-repair", shortDescription: "Inspection and repair options for dishwashers that leak, do not drain or do not clean.",
+  summary: "When a dishwasher leaks or leaves water behind, an inspection can help clarify what the appliance needs.",
+  description: "Dishwasher service begins with the symptoms you have noticed and a review of the relevant parts of the appliance.",
+  signs: ["Water stays in the bottom of the dishwasher after a cycle", "Water is leaking from the door or underneath", "The dishwasher does not start, clean or finish a cycle"],
+  overview: ["For a dishwasher request, describe whether the water drains, whether it leaks and from where, and what the display or cycle does. Note when the change began. If there is water on the floor, say so; moisture location and timing are useful context for an inspection, not a remote diagnosis.", "Include the brand and model if available and your ZIP code. The team confirms support for the specific appliance and location, then explains the findings and repair options before approved work begins."],
+  relatedServiceIds: ["appliance-repair", "refrigerator-repair", "oven-range-repair"], problems: [], faqs: [visitFaq, applianceServiceCallFaq, applianceWarrantyFaq, applianceBrandFaq],
+  brandGroupIds: ["appliances", "premium-appliances"], mediaId: "realApplianceGeneric", seo: { title: "Dishwasher Repair", description: "Request dishwasher repair from Apex Home Services for drainage, leaks and cycle problems. Service calls start at $89 depending on location; ZIP availability is confirmed." }, status: "published",
+});
+
+const ovenRangeRepair = service({
+  id: "oven-range-repair", name: "Oven, Range & Cooktop Repair", slug: "oven-range-repair", href: "/services/appliance-repair/oven-range-repair", shortDescription: "Inspection and repair options for ovens, ranges, cooktops, range hoods and microwaves.",
+  summary: "When an oven is not heating, or a range, cooktop, hood or microwave stops working as expected, an inspection can help clarify what the appliance needs.",
+  description: "Cooking-appliance service covers gas, electric and induction ranges and cooktops, wall and double ovens, range hoods, and built-in or over-the-range microwaves.",
+  signs: ["The oven does not heat, or heats unevenly", "A burner or cooktop element does not work", "The range hood or microwave has stopped working"],
+  overview: ["For an oven, range or cooktop request, say whether it is gas, electric or induction, which part is affected (oven, burner, element, hood or microwave), and when the problem began. If you smell gas, stop using the appliance and follow appropriate emergency guidance; a remote description cannot establish the cause.", "Include the brand and model if available and your ZIP code. The team confirms support for the specific appliance and location, then explains the findings and repair options before approved work begins."],
+  relatedServiceIds: ["appliance-repair", "refrigerator-repair", "dishwasher-repair"], problems: [], faqs: [visitFaq, applianceServiceCallFaq, applianceWarrantyFaq, applianceBrandFaq],
+  brandGroupIds: ["appliances", "premium-appliances"], mediaId: "realApplianceOven", seo: { title: "Oven, Range and Cooktop Repair", description: "Request oven, range, cooktop, range hood or microwave repair from Apex Home Services. Service calls start at $89 depending on location; ZIP availability is confirmed." }, status: "published",
+});
+
+const commercialEquipmentRepair = service({
+  id: "commercial-equipment-repair", name: "Commercial Equipment Repair", slug: "commercial-equipment-repair", href: "/services/appliance-repair/commercial-equipment-repair", shortDescription: "Inspection and repair options for commercial refrigeration, ice machines and cooking equipment.",
+  summary: "When commercial refrigeration, an ice machine or cooking equipment stops working, clear details about the equipment help the team understand the request.",
+  description: "Commercial service covers reach-in and food-truck refrigerators and freezers, walk-in coolers and freezers, ice machines, commercial ovens and cooking equipment such as pizza ovens and griddles, and frozen beverage dispensers.",
+  signs: ["A cooler or freezer is not holding temperature", "An ice machine has stopped making ice", "Cooking equipment such as an oven or griddle is not heating"],
+  overview: ["For a commercial request, describe the type of business, which piece of equipment is affected, what it is doing, and when the problem began. Say whether stored product is at risk and include the brand and model if you can find them. Those details help prepare for an inspection; they do not establish a diagnosis.", "Include your ZIP code. The team confirms support for the specific equipment and location, then explains the findings and repair options before approved work begins. Scope and cost are confirmed with you before work is approved."],
+  relatedServiceIds: ["appliance-repair", "refrigerator-repair"], problems: [], faqs: [visitFaq, { question: "Can I request commercial service outside business hours?", answer: "You can submit a request online at any time. Phone hours are Monday to Friday, 9 AM to 6 PM Eastern Time." }, applianceBrandFaq],
+  brandGroupIds: [], mediaId: "realApplianceGeneric", seo: { title: "Commercial Refrigeration and Equipment Repair", description: "Request commercial refrigerator, freezer, walk-in cooler, ice machine or cooking equipment repair from Apex Home Services. ZIP availability is confirmed." }, status: "published",
+});
+
 const coolingProblems: readonly ServiceProblem[] = [
   { id: "weak-cooling", label: "The home is not cooling well", description: "Weak or uneven cooling can have multiple possible service areas.", href: acRepair.href },
   { id: "cooling-noise", label: "The system sounds different", description: "New noise is useful context for a professional inspection, not a remote diagnosis.", href: acRepair.href },
@@ -97,7 +164,7 @@ const coolingProblems: readonly ServiceProblem[] = [
 export const primaryServices: readonly ServiceCategory[] = [
   {
     id: "appliance-repair", name: "Appliance Repair", slug: "appliance-repair", href: "/services/appliance-repair", shortDescription: "Professional diagnostic service for household appliances.",
-    description: "Apex Home Services works on a confirmed range of standard and premium appliance brands. Service begins with the appliance, symptoms, and a careful review of possible next steps.", mediaId: "realApplianceOven", cardMediaId: "realApplianceOvenCard", brandGroupIds: ["appliances", "premium-appliances"], children: [], layout: "image-led", status: "published",
+    description: "Apex Home Services works on a confirmed range of standard and premium appliance brands. Service begins with the appliance, symptoms, and a careful review of possible next steps.", mediaId: "realApplianceOven", cardMediaId: "realApplianceOvenCard", brandGroupIds: ["appliances", "premium-appliances"], children: [refrigeratorRepair, washerDryerRepair, dishwasherRepair, ovenRangeRepair, commercialEquipmentRepair], layout: "image-led", status: "published",
     problems: [
       { id: "appliance-not-cooling", label: "An appliance is not cooling", description: "Cooling changes can justify a professional appliance inspection.", href: "/services/appliance-repair" },
       { id: "appliance-not-starting", label: "An appliance is not starting", description: "Power and operating symptoms can have several possible service areas.", href: "/services/appliance-repair" },

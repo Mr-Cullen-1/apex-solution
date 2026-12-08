@@ -14,7 +14,7 @@ export const supportedBrands = [
   {
     id: "premium-appliances",
     label: "Premium Appliances",
-    brands: ["Sub-Zero", "Wolf", "Viking", "Thermador", "Miele", "Monogram"],
+    brands: ["Sub-Zero", "Wolf", "Viking", "Thermador", "Miele", "Monogram", "Dacor"],
   },
   {
     id: "hvac",

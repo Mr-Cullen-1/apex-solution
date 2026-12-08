@@ -21,6 +21,7 @@ export const applianceRepairGroups = [
     label: "Commercial equipment",
     items: [
       "Commercial refrigerators and freezers (reach-in, food trucks)",
+      "Walk-in coolers and freezers",
       "Ice machines",
       "Commercial ovens and cooking equipment (pizza ovens, griddles)",
       "Frozen beverage dispensers",

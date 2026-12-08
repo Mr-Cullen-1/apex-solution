@@ -74,6 +74,20 @@ export function CompactOffer({ categoryId, serviceId }: { categoryId?: string; s
   );
 }
 
+function ApplianceEquipmentScope() {
+  return (
+    <div className="space-y-7">
+      {applianceRepairGroups.map((group) => (
+        <section key={group.id} aria-labelledby={`appliance-scope-${group.id}`}>
+          <h3 id={`appliance-scope-${group.id}`} className="text-lg font-semibold text-navy">{group.label}</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-7">{group.items.map((item) => <li key={item}>{item}</li>)}</ul>
+        </section>
+      ))}
+      <p className="text-base">Tell us the equipment type, brand, model and ZIP code. The team will confirm support for the specific equipment and location; a brand listing does not mean manufacturer-authorized service.</p>
+    </div>
+  );
+}
+
 export function ServiceDirectory({ category }: { category: ServiceCategory }) {
   if (!category.children.length) {
     return (
@@ -81,33 +95,32 @@ export function ServiceDirectory({ category }: { category: ServiceCategory }) {
         <h3 className="text-xl font-semibold text-navy">A few details help us get started.</h3>
         <ul className="mt-4 list-disc space-y-3 pl-5"><li>Tell us which {category.id === "appliance-repair" ? "appliance" : "water heater"} needs attention and what you have noticed.</li><li>Share the brand and model, if you have them handy.</li><li>Include your ZIP code so we can check availability for your address.</li></ul>
         <p className="mt-5 text-base">You do not need to diagnose the issue. Scheduling and the scope of a visit are confirmed when the team follows up.</p>
-        {category.id === "appliance-repair" && (
-          <div className="mt-8 space-y-7 border-t border-steel pt-7">
-            {applianceRepairGroups.map((group) => (
-              <section key={group.id} aria-labelledby={`appliance-scope-${group.id}`}>
-                <h3 id={`appliance-scope-${group.id}`} className="text-lg font-semibold text-navy">{group.label}</h3>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-7">{group.items.map((item) => <li key={item}>{item}</li>)}</ul>
-              </section>
-            ))}
-            <p className="text-base">Tell us the equipment type, brand, model and ZIP code. The team will confirm support for the specific equipment and location; a brand listing does not mean manufacturer-authorized service.</p>
-          </div>
-        )}
+        {category.id === "appliance-repair" && <div className="mt-8 border-t border-steel pt-7"><ApplianceEquipmentScope /></div>}
         <BookingLink placement="service_overview" categoryId={category.id} className="mt-6">Request {category.name.toLowerCase()}</BookingLink>
       </div>
     );
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {category.children.map((service, index) => (
-        <Link key={service.id} href={service.href} className="group flex min-h-56 flex-col justify-between rounded-panel border border-steel bg-surface p-7 shadow-soft transition-transform duration-300 hover:-translate-y-1 sm:p-8">
-          <span className="text-xs font-bold tracking-[0.16em] text-copper">{String(index + 1).padStart(2, "0")}</span>
-          <span>
-            <span className="block text-2xl font-semibold tracking-[-0.03em] text-navy">{service.name}</span>
-            <span className="mt-3 block max-w-md leading-7 text-slate">{service.shortDescription}</span>
-          </span>
-          <ArrowRightIcon className="mt-8 size-5 text-navy transition-transform group-hover:translate-x-1" />
-        </Link>
-      ))}
+    <div className="space-y-10">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {category.children.map((service, index) => (
+          <Link key={service.id} href={service.href} className="group flex min-h-56 flex-col justify-between rounded-panel border border-steel bg-surface p-7 shadow-soft transition-transform duration-300 hover:-translate-y-1 sm:p-8">
+            <span className="text-xs font-bold tracking-[0.16em] text-copper">{String(index + 1).padStart(2, "0")}</span>
+            <span>
+              <span className="block text-2xl font-semibold tracking-[-0.03em] text-navy">{service.name}</span>
+              <span className="mt-3 block max-w-md leading-7 text-slate">{service.shortDescription}</span>
+            </span>
+            <ArrowRightIcon className="mt-8 size-5 text-navy transition-transform group-hover:translate-x-1" />
+          </Link>
+        ))}
+      </div>
+      {category.id === "appliance-repair" && (
+        <div className="rounded-panel border border-steel bg-surface p-8 text-lg leading-8 text-slate">
+          <h3 className="text-xl font-semibold text-navy">Equipment we can help with</h3>
+          <div className="mt-6"><ApplianceEquipmentScope /></div>
+          <BookingLink placement="service_overview" categoryId={category.id} className="mt-6">Request {category.name.toLowerCase()}</BookingLink>
+        </div>
+      )}
     </div>
   );
 }
