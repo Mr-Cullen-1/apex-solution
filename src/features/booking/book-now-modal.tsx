@@ -8,7 +8,7 @@ import { createBookNowDraft, createIdempotencyKey, isReceivedSubmission, normali
 import type { BookNowDraft, BookNowErrors, SubmissionResult } from "./types";
 import { trackEvent, type BookingOrigin } from "@/features/analytics/events";
 import { readStoredAttribution } from "./attribution";
-import { ELAPSED_FIELD, HONEYPOT_FIELD } from "./spam-guard";
+import { ELAPSED_FIELD, evaluateSpamSignals, HONEYPOT_FIELD } from "./spam-guard";
 
 // Every terminal outcome except the field-level "invalid" case, which is
 // handled separately via the `errors` state instead of ever being stored here.
@@ -125,12 +125,17 @@ export function BookNowModal({ isOpen, categoryId, serviceId, offer, issue, camp
     }
     setSubmitting(true);
     try {
-      const response = await fetch("/api/book-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, [HONEYPOT_FIELD]: honeypotRef.current?.value ?? "", [ELAPSED_FIELD]: Date.now() - openedAt }) });
+      const spamFields = { [HONEYPOT_FIELD]: honeypotRef.current?.value ?? "", [ELAPSED_FIELD]: Date.now() - openedAt };
+      const response = await fetch("/api/book-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...spamFields }) });
       const data = await response.json() as SubmissionResult;
+      // The server answers a bot with a success-shaped 201 that stores nothing, so
+      // a 201 alone is not proof of a saved request. Apply the same bot signals
+      // here so a rejected submission never reports a conversion to Ads/GA4.
+      const looksAutomated = evaluateSpamSignals(spamFields).bot;
       // Conversion fires only for a confirmed server success, once per open form.
       // event_id is that form's idempotency key: a retry reuses it, so Ads/GA4 can
       // dedupe even if the event were ever sent twice.
-      if (isReceivedSubmission(response.status, data) && !analyticsSubmittedRef.current) {
+      if (isReceivedSubmission(response.status, data) && !looksAutomated && !analyticsSubmittedRef.current) {
         analyticsSubmittedRef.current = true;
         trackEvent("form_submit", { ...analyticsOrigin, category_id: selectedCategory?.id, service_id: selectedService?.id, event_id: idempotencyKey });
       }

@@ -30,8 +30,9 @@ test('a booking counts as a conversion only for HTTP 201 plus the server\'s own 
 test('modal fires form_submit only through the success predicate, once per open form, with the form\'s event_id', () => {
   const calls = [...modal.matchAll(/trackEvent\("form_submit"/g)];
   assert.equal(calls.length, 1, 'exactly one form_submit call site');
-  const block = modal.match(/if \(isReceivedSubmission\(response\.status, data\) && !analyticsSubmittedRef\.current\) \{([\s\S]*?)\n      \}/);
-  assert.ok(block, 'form_submit is guarded by isReceivedSubmission and the once-only ref');
+  const block = modal.match(/if \(isReceivedSubmission\(response\.status, data\) && !looksAutomated && !analyticsSubmittedRef\.current\) \{([\s\S]*?)\n      \}/);
+  assert.ok(block, 'form_submit is guarded by isReceivedSubmission, the bot signals and the once-only ref');
+  assert.match(modal, /const looksAutomated = evaluateSpamSignals\(spamFields\)\.bot;/);
   assert.match(block[1], /analyticsSubmittedRef\.current = true;/);
   assert.match(block[1], /trackEvent\("form_submit", \{[^}]*event_id: idempotencyKey/);
   // Same key the server stores, generated once per open form (retries reuse it).
@@ -41,6 +42,13 @@ test('modal fires form_submit only through the success predicate, once per open 
   // Nothing before the response, in the failure path or the catch block can fire it.
   const afterCatch = modal.slice(modal.indexOf('} catch {'));
   assert.ok(!afterCatch.includes('form_submit'), 'network failure path never reports a conversion');
+});
+
+test('submissions the server bot filter swallows (success-shaped 201, nothing stored) are flagged client-side', () => {
+  const { evaluateSpamSignals, HONEYPOT_FIELD, ELAPSED_FIELD } = load('src/features/booking/spam-guard.ts');
+  assert.equal(evaluateSpamSignals({ [HONEYPOT_FIELD]: '', [ELAPSED_FIELD]: 9000 }).bot, false);
+  assert.equal(evaluateSpamSignals({ [HONEYPOT_FIELD]: 'x', [ELAPSED_FIELD]: 9000 }).bot, true);
+  assert.equal(evaluateSpamSignals({ [HONEYPOT_FIELD]: '', [ELAPSED_FIELD]: 800 }).bot, true);
 });
 
 test('idempotency key used as event_id is a UUID the analytics layer accepts', () => {
